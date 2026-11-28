@@ -609,11 +609,11 @@ function hcSave(dbRef) {
       </div>
       <div class="hint" id="sbSkinsHint" style="margin-top:-2px; display:none;">Lowest score on a hole, if nobody ties it, wins the skin. Not playing Skins? Tap <b>Skins ✓</b> next to his name in the group list below.</div>
       <div class="pot-row off" id="potrow-putts">
-        <input type="checkbox" id="sbPotPuttsOn" onchange="sbSyncPotRows()">
+        <input type="checkbox" id="sbPotPuttsOn" onchange="sbSyncPotRows(); sbRenderGroupSetup()">
         <span class="pot-label">Low putts</span>
         <input type="number" class="pot-amt" id="sbPotPutts" step="0.01" value="5.00" oninput="sbSyncPotRows()">
       </div>
-      <div class="hint" id="sbPuttsHint" style="margin-top:-2px; display:none;">Fewest total putts wins. Putts are tapped on each hole; only players with all 18 in can win.</div>
+      <div class="hint" id="sbPuttsHint" style="margin-top:-2px; display:none;">Fewest total putts wins. Putts are tapped on each hole; only players with all 18 in can win. It's optional: tap <b>Putts ✓</b> next to a name in the group list below for anyone who doesn't want in (he plays the rest of the Stableford for $<span id="sbPuttsLess">5.00</span> less).</div>
       <div class="pot-total">Buy-in: $<span id="sbBuyInTotal">20.00</span> per player</div>
 
       <label>Dots <span style="font-weight:normal; color:var(--text-dim);">(not in the buy-in: each one collects from every other player)</span></label>
@@ -1795,6 +1795,7 @@ let sbGroups = null;  // [[name,...],...] playing groups; null on rounds started
 let sbGroupAssign = {};  // setup only: name -> group number (1-based)
 let sbNoMoney = {};      // setup only: name -> true when the player is in for scores only (not the money game)
 let sbSkinsOut = {};     // setup only: name -> true when the player is in the Stableford but not the Skins
+let sbPuttsOut = {};     // setup only: name -> true when the player is in the Stableford but not Low putts (Nov 28)
 let sbGroupCount = 3;    // setup only
 let _sbSetupNames = [];  // setup only: names currently shown in the group list
 let sbMyGroupKey = null; // this phone's group (sorted names joined) — survives other groups changing
@@ -1809,7 +1810,7 @@ let _sbRetryTimer = null;
 function sbDefaultPots(){
   return {front:5, back:5, par3:5, draw:5, par4:5, par5:5, frontOn:true, backOn:true, par3On:true, drawOn:true, par4On:false, par5On:false, pay2:false, playoff:false,
           skins:5, skinsOn:false, skinsNet:false, skinsCarry:true, skinsOut:[],
-          putts:5, puttsOn:false, oneputt:1, oneputtOn:false, polly:1, pollyOn:false, sandy:1, sandyOn:false};
+          putts:5, puttsOn:false, puttsOut:[], oneputt:1, oneputtOn:false, polly:1, pollyOn:false, sandy:1, sandyOn:false};
 }
 
 // Old history records only stored a single buyIn split 50/50 across the nines.
@@ -1849,6 +1850,7 @@ function sbReadPotInputs(){
     skinsCarry: (document.getElementById('sbSkinsCarry') || {checked:true}).checked !== false,
     skinsOut: Object.keys(sbSkinsOut),
     putts:   num('sbPotPutts',5),   puttsOn:   (document.getElementById('sbPotPuttsOn') || {}).checked === true,
+    puttsOut: Object.keys(sbPuttsOut),
     oneputt: num('sbDotOneputt',1), oneputtOn: (document.getElementById('sbDotOneputtOn') || {}).checked === true,
     polly:   num('sbDotPolly',1),   pollyOn:   (document.getElementById('sbDotPollyOn') || {}).checked === true,
     sandy:   num('sbDotSandy',1),   sandyOn:   (document.getElementById('sbDotSandyOn') || {}).checked === true
@@ -1894,6 +1896,7 @@ function sbSyncPotRows(){
   [['potrow-putts','puttsOn'],['potrow-oneputt','oneputtOn'],['potrow-polly','pollyOn'],['potrow-sandy','sandyOn']]
     .forEach(([id,key])=>{ const r = document.getElementById(id); if(r) r.classList.toggle('off', !sbPots[key]); });
   const ph = document.getElementById('sbPuttsHint'); if(ph) ph.style.display = sbPots.puttsOn ? '' : 'none';
+  const pl = document.getElementById('sbPuttsLess'); if(pl) pl.textContent = (Number(sbPots.putts) || 0).toFixed(2);
 }
 
 /* ---- Firestore sync for Stableford ---- */
@@ -2219,7 +2222,9 @@ function sbRenderGroupSetup(){
   // Forget the scores-only setting for anyone no longer playing
   Object.keys(sbNoMoney).forEach(n=>{ if(!names.includes(n)) delete sbNoMoney[n]; });
   Object.keys(sbSkinsOut).forEach(n=>{ if(!names.includes(n)) delete sbSkinsOut[n]; });
+  Object.keys(sbPuttsOut).forEach(n=>{ if(!names.includes(n)) delete sbPuttsOut[n]; });
   const skinsOnNow = (document.getElementById('sbPotSkinsOn') || {}).checked === true;
+  const puttsOnNow = (document.getElementById('sbPotPuttsOn') || {}).checked === true;
   // Player counter (checked roster names + added names)
   const soCount = names.filter(n=>sbNoMoney[n]).length;
   const pickTxt = names.length + ' selected' + (soCount ? ' · ' + soCount + ' scores only' : '');
@@ -2257,6 +2262,7 @@ function sbRenderGroupSetup(){
       ${teeHtml(name)}
       <button type="button" class="money-pill${sbNoMoney[name] ? ' off' : ''}" onclick="sbToggleMoney(${i})" title="Tap to switch between the money game and scores only">${sbNoMoney[name] ? 'Scores only' : '💲 In'}</button>
       ${skinsOnNow && !sbNoMoney[name] ? `<button type="button" class="money-pill${sbSkinsOut[name] ? ' off' : ''}" onclick="sbToggleSkins(${i})" title="Tap if he is not playing Skins">${sbSkinsOut[name] ? 'No Skins' : 'Skins ✓'}</button>` : ''}
+      ${puttsOnNow && !sbNoMoney[name] ? `<button type="button" class="money-pill${sbPuttsOut[name] ? ' off' : ''}" onclick="sbTogglePutts(${i})" title="Tap if he is not in Low putts">${sbPuttsOut[name] ? 'No Putts' : 'Putts ✓'}</button>` : ''}
       <div class="sbg-btns">${btns(i)}</div>
     </div>`).join('') + '</div>';
 
@@ -2286,6 +2292,15 @@ function sbToggleSkins(i){
   const name = _sbSetupNames[i];
   if(name === undefined) return;
   if(sbSkinsOut[name]) delete sbSkinsOut[name]; else sbSkinsOut[name] = true;
+  sbReadPotInputs();
+  sbRenderGroupSetup();
+}
+
+// Putts ✓ / No Putts pill: in the Stableford but not the Low putts pot (Nov 28).
+function sbTogglePutts(i){
+  const name = _sbSetupNames[i];
+  if(name === undefined) return;
+  if(sbPuttsOut[name]) delete sbPuttsOut[name]; else sbPuttsOut[name] = true;
   sbReadPotInputs();
   sbRenderGroupSetup();
 }
@@ -2352,6 +2367,7 @@ function endStablefordRound(){
   sbGroupAssign = {};
   sbNoMoney = {};
   sbSkinsOut = {};
+  sbPuttsOut = {};
   _sbDirty = {};
   _sbInFlight = {};
   _skipNextSbSnapshot = true;
@@ -2485,6 +2501,11 @@ function startStableford(){
   sbPots.skinsOut = sbPlayers.filter(p=>!p.noMoney && sbSkinsOut[p.name]).map(p=>p.name);
   if(sbPots.skinsOn && sbPlayers.filter(p=>!p.noMoney && !sbSkinsOut[p.name]).length < 2){
     alert('Skins needs at least 2 players in it. Tap "No Skins" on someone to put him back in, or untick Skins.');
+    return;
+  }
+  sbPots.puttsOut = sbPots.puttsOn ? sbPlayers.filter(p=>!p.noMoney && sbPuttsOut[p.name]).map(p=>p.name) : [];
+  if(sbPots.puttsOn && sbPlayers.filter(p=>!p.noMoney && !sbPuttsOut[p.name]).length < 2){
+    alert('Low putts needs at least 2 players in it. Tap "No Putts" on someone to put him back in, or untick Low putts.');
     return;
   }
 
@@ -2821,9 +2842,12 @@ function computeSbExtras(rows, scoresObj, pots, n, pay2, odd18){
     putts[r.name] = {total, thru, complete: thru === 18};
     dots[r.name] = d;
   });
+  // Anyone who tapped "No Putts" at setup is out of the Low putts pot (no buy-in, can't win it).
+  const puttsOut = new Set(pots.puttsOut || []);
+  const puttsField = rows.filter(r=>!r.noMoney && !puttsOut.has(r.name)).length;
   const P = sbPayWithGhosts(
-    rows.filter(r=>putts[r.name].complete).map(r=>({name:r.name, noMoney:r.noMoney, val:putts[r.name].total, scores:r.scores})),
-    pots.puttsOn ? (pots.putts || 0) : 0, n, pay2, null, odd18);
+    rows.filter(r=>putts[r.name].complete && !puttsOut.has(r.name)).map(r=>({name:r.name, noMoney:r.noMoney, val:putts[r.name].total, scores:r.scores})),
+    pots.puttsOn ? (pots.putts || 0) : 0, puttsField, pay2, null, odd18);
   const kinds = [['oneputt','One-putt'],['polly','Polly'],['sandy','Sandy']].filter(([k])=>pots[k + 'On']);
   const money = rows.filter(r=>!r.noMoney);
   const net = {};
@@ -2838,7 +2862,7 @@ function computeSbExtras(rows, scoresObj, pots, n, pay2, odd18){
     });
   });
   Object.keys(net).forEach(k=>{ net[k] = Math.round(net[k] * 100) / 100; });
-  return {putts, puttsPot: P.pot, puttsPay: P.pay, dots, kinds, net};
+  return {putts, puttsPot: P.pot, puttsPay: P.pay, puttsOut: [...puttsOut].filter(nm=>rows.some(r=>r.name===nm)), puttsField, dots, kinds, net};
 }
 
 // Updates the strip, per-player lines and totals without rebuilding the inputs
@@ -3480,15 +3504,17 @@ function renderSbMoney(data, live){
   // Low putts + dots
   const xt = data.extras;
   if(xt && p.puttsOn){
-    const entries = data.rows.filter(r=>xt.putts[r.name].complete)
+    const pOut = new Set(xt.puttsOut || []);
+    const entries = data.rows.filter(r=>xt.putts[r.name].complete && !pOut.has(r.name))
       .sort((a,b)=>xt.putts[a.name].total - xt.putts[b.name].total)
       .map(r=>({name:r.name, val:xt.putts[r.name].total + ' putts'}));
-    const waiting = data.rows.filter(r=>!r.noMoney && !xt.putts[r.name].complete && xt.putts[r.name].thru)
+    const waiting = data.rows.filter(r=>!r.noMoney && !pOut.has(r.name) && !xt.putts[r.name].complete && xt.putts[r.name].thru)
       .map(r=>`${r.name} (${xt.putts[r.name].thru}/18)`);
     html += `<div class="pot-card"><span class="pot-amount">$${xt.puttsPot.toFixed(2)}</span>
       <h3>Low Putts</h3><div class="pot-sub">Fewest total putts · all 18 putts entered to win${p.pay2 ? ' · 1st 70% / 2nd 30%' : ''}</div>
       ${entries.length ? potLines(entries, xt.puttsPay) : '<div class="pot-line"><span class="pl-name" style="color:var(--text-dim)">No full cards of putts yet.</span></div>'}
-      ${waiting.length ? `<div class="hint" style="margin-top:6px;">Putts still coming: ${waiting.join(', ')}</div>` : ''}</div>`;
+      ${waiting.length ? `<div class="hint" style="margin-top:6px;">Putts still coming: ${waiting.join(', ')}</div>` : ''}
+      ${pOut.size ? `<div class="hint" style="margin-top:6px;">$${sbMoney(p.putts)} × ${xt.puttsField} players · Not in Low putts: ${[...pOut].join(', ')}</div>` : ''}</div>`;
   }
   if(xt && xt.kinds.length){
     const names = Object.keys(xt.net).sort((a,b)=>xt.net[b]-xt.net[a] || a.localeCompare(b));
