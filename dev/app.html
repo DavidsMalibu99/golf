@@ -30,6 +30,9 @@ nav button:hover:not(.active){background:#ebebE6}
 .player-card.playing{background:#edf6f0;border-color:#1b4332}
 .toggle{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;background:#e0e0da;flex-shrink:0;font-weight:700;transition:all .15s;color:#888}
 .player-card.playing .toggle{background:#1b4332;color:#fff}
+.player-card.waitlist{background:#fff8e1;border-color:#c9a227}
+.player-card.waitlist .toggle{background:#c9a227;color:#fff;font-size:10px}
+#waitlist-box .wl-note{font-size:12px;border-radius:6px;padding:7px 9px;margin-top:6px;line-height:1.4}
 .pname{font-size:12px;font-weight:500;flex:1;line-height:1.2}
 /* Roster tile: name on top, tee + HCP on a second line, so nothing runs off the tile */
 .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -289,16 +292,17 @@ body.yardage-open{overflow:hidden}
   <div id="mode-banner" class="mode-banner rsvp">
     <div id="mode-icon" style="font-size:18px;flex-shrink:0">📋</div>
     <div class="mode-text">
-      <div class="mode-title" id="mode-title">RSVP Mode</div>
-      <div class="mode-sub" id="mode-sub">Select your name to RSVP for this Wednesday. Goes live at 5:30 PM CST.</div>
+      <div class="mode-title" id="mode-title">Sign-Up Open</div>
+      <div class="mode-sub" id="mode-sub">Tap your name to sign up. Sign-ups close at noon Wednesday.</div>
     </div>
     <span class="countdown" id="countdown">calculating...</span>
   </div>
 
   <div class="card">
     <div class="card-title" id="card-title">Who's Playing This Wednesday?</div>
-    <div class="count-bar"><strong id="playing-num">0</strong><span id="count-label">players RSVPed</span></div>
-    <div id="rsvp-label" style="font-size:11px;color:#888;font-style:italic;margin-bottom:6px">Tap your name to RSVP — goes live at Wednesday 5:30 PM CST</div>
+    <div class="count-bar"><strong id="playing-num">0</strong><span id="count-label">players signed up</span></div>
+    <div id="rsvp-label" style="font-size:11px;color:#888;font-style:italic;margin-bottom:6px">Tap your name to sign up. Sign-ups close at noon Wednesday; after that, tap your name to join the wait list.</div>
+    <div id="waitlist-box" style="margin-bottom:8px"></div>
     <div class="player-grid" id="player-grid"></div>
   </div>
 
@@ -504,6 +508,11 @@ body.yardage-open{overflow:hidden}
 </div>
 
 <script src="/photos/photos.js" async onload="try{renderPlayers()}catch(e){}"></script>
+<script>
+// DEV ONLY: add ?wed=1230 (or 1545, 1745...) to pretend it is Wednesday at that time, Central.
+(function(){ var m = location.search.match(/[?&]wed=(\d{1,2})(\d{2})/); if (!m) return;
+  window.__WNS_NOW = Date.parse('2026-12-09T' + ('0' + m[1]).slice(-2) + ':' + m[2] + ':00-06:00'); })();
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script>
@@ -733,7 +742,7 @@ const APP_DATA = {"roster":[{"name":"Cary Howell","hcp":3},{"name":"Trey McDanie
 
 const ORIGINAL_ROSTER = APP_DATA.roster.map(p => p.name);
 
-let state = {playing:{}, hcps:{}, weekNum:1, reroll:1, adminVisible:true};
+let state = {playing:{}, waitlist:[], hcps:{}, weekNum:1, reroll:1, adminVisible:true, teamNames:null, teamsWeek:null};
 
 // ── FIREBASE SCOPE ──────────────────────────────────────────────────────────
 // Firebase stores ONLY: RSVPs (playing), HCP overrides, week number, reroll,
@@ -754,6 +763,9 @@ async function loadState() {
     if (doc.exists) {
       const d = doc.data();
       if (d.playing) state.playing = d.playing;
+      state.waitlist = Array.isArray(d.waitlist) ? d.waitlist : [];
+      state.teamNames = Array.isArray(d.teamNames) ? d.teamNames : null;
+      state.teamsWeek = d.teamsWeek || null;
       if (d.weekNum) state.weekNum = d.weekNum;
       if (d.reroll)  state.reroll  = d.reroll;
       if (d.adminVisible !== undefined) state.adminVisible = d.adminVisible;
@@ -766,6 +778,7 @@ async function saveState() {
     await db.collection('wns2').doc('state').set({ hcps: state.hcps }, { merge: true });
     await SD('state').set({
       playing: state.playing,
+      waitlist: state.waitlist || [],
       weekNum: state.weekNum,
       reroll: state.reroll,
       adminVisible: state.adminVisible
@@ -789,6 +802,7 @@ async function resetFirebase() {
     await batch.commit();
     // Reset in-memory state
     state.playing = {};
+    state.waitlist = [];
     state.weekNum = 1;
     state.reroll = 1;
     state.adminVisible = true;
@@ -877,6 +891,7 @@ function onWeekNumInput() {
   }
   state.weekNum = newWk;
   state.playing = {};
+  state.waitlist = [];
   renderPlayers();
   clearLockRequests();
   saveAdmin();
@@ -891,37 +906,115 @@ function renderPlayers() {
   const sorted = [...APP_DATA.roster].sort((a,b)=>getHcp(a.name)-getHcp(b.name));
   document.getElementById('player-grid').innerHTML = sorted.map(p => {
     const on = !!state.playing[p.name];
+    const wl = on ? 0 : (state.waitlist || []).indexOf(p.name) + 1;
     const h = getHcp(p.name);
     const safe = p.name.replace(/'/g,"\\'");
-    return `<div class="player-card${on?' playing':''}" onclick="togglePlayer(\'${safe}\')">
-      <div class="toggle">${on?'✓':'+'}</div>
+    return `<div class="player-card${on?' playing':''}${wl?' waitlist':''}" onclick="togglePlayer(\'${safe}\')">
+      <div class="toggle" title="${wl?'Wait list #'+wl:''}">${on?'✓':(wl?'W'+wl:'+')}</div>
       ${_av(p.name, 52)}<div class="pinfo"><div class="pname">${p.name}</div>
         <div class="pmeta">${hcTeeSelect(p.name, 'wed', `wedPickTee('${safe}', this.value)`, !_adminUnlocked)}<div class="hcp-badge" onclick="editHcp(event,\'${safe}\')" title="Click to edit HCP">HCP ${h}</div></div></div>
     </div>`;
   }).join('');
   updateCount();
+  renderWaitlistBox();
+}
+
+// ── SIGN-UP CUTOFF & WAIT LIST ─────────────────────────────────────────────
+// League rules: sign up by noon Wednesday. After noon the list is locked; players can only
+// drop out or join the wait list. The field is kept even from the wait list (no solo player).
+// If it's odd and nobody is waiting, the admin adds a fill-in player. Teams by 4:00 PM.
+const SIGNUP_CUTOFF_MINS = 12 * 60, TEAMS_BY_MINS = 16 * 60, LIVE_MINS = 17 * 60 + 30;
+function ctNow() {
+  const now = window.__WNS_NOW ? new Date(window.__WNS_NOW) : new Date();
+  const tz = {timeZone:'America/Chicago'};
+  const day = now.toLocaleDateString('en-US', {...tz, weekday:'long'});
+  const hour = parseInt(now.toLocaleString('en-US', {...tz, hour:'numeric', hour12:false})) % 24;
+  const min = parseInt(now.toLocaleString('en-US', {...tz, minute:'numeric'}));
+  return {day, mins: hour * 60 + min};
+}
+function isSignupLocked() { const t = ctNow(); return t.day === 'Wednesday' && t.mins >= SIGNUP_CUTOFF_MINS; }
+function playingNames() { return Object.keys(state.playing).filter(n => state.playing[n]); }
+
+// Keeps an even field: while the count is odd, the first player on the wait list moves in.
+function balanceField(playing, wl) {
+  let n = Object.values(playing).filter(Boolean).length;
+  while (n % 2 === 1 && wl.length) { const next = wl.shift(); if (!playing[next]) { playing[next] = true; n++; } }
+}
+
+// After the cutoff a player's tap goes through a transaction, so two phones at once can't lose a change.
+async function applySignupChange(name, op) {
+  const ref = SD('state');
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      const d = snap.exists ? snap.data() : {};
+      const playing = Object.assign({}, d.playing || {});
+      let wl = Array.isArray(d.waitlist) ? d.waitlist.slice() : [];
+      if (op === 'drop') playing[name] = false;
+      if (op === 'unwait') wl = wl.filter(n => n !== name);
+      if (op === 'wait' && !playing[name] && !wl.includes(name)) wl.push(name);
+      balanceField(playing, wl);
+      tx.set(ref, {playing, waitlist: wl}, {merge: true});
+      state.playing = playing; state.waitlist = wl;
+    });
+  } catch (e) {
+    console.log('sign-up change failed', e);
+    alert('That didn’t save. Check your signal and try again.');
+  }
+  renderPlayers();
+  if (op === 'wait' && state.playing[name]) alert('✓ ' + name + ' is in for tonight. You were needed to make the teams even.');
+  else if (op === 'wait') alert('✓ ' + name + ' is #' + (state.waitlist.indexOf(name) + 1) + ' on the wait list. You’ll move in automatically if a spot opens.');
+}
+
+function lockedSignupTap(name) {
+  const t = ctNow();
+  if (t.mins >= LIVE_MINS) { alert('Tonight’s sign-ups are closed. Please see the organizer.'); return; }
+  if (state.playing[name]) {
+    if (confirm('Take ' + name + ' out of tonight’s game?\n\nThe first player on the wait list will take the spot.')) applySignupChange(name, 'drop');
+  } else if ((state.waitlist || []).includes(name)) {
+    if (confirm('Take ' + name + ' off the wait list?')) applySignupChange(name, 'unwait');
+  } else if (confirm('Sign-ups closed at noon.\n\nPut ' + name + ' on the wait list? You’ll move in automatically if a spot opens or a player is needed to make the teams even.')) {
+    applySignupChange(name, 'wait');
+  }
+}
+
+function renderWaitlistBox() {
+  const box = document.getElementById('waitlist-box');
+  if (!box) return;
+  const wl = state.waitlist || [];
+  let html = '';
+  if (wl.length) html += `<div class="wl-note" style="background:#fff8e1;color:#7a5c00"><strong>Wait list:</strong> ${wl.map((n, i) => (i + 1) + '. ' + n).join(' &nbsp; ')}</div>`;
+  if (_adminUnlocked && isSignupLocked()) {
+    const n = playingNames().length, t = ctNow();
+    if (n % 2 === 1) html += `<div class="wl-note" style="background:#fdecea;color:#8a1f11"><strong>Odd field: ${n} players.</strong> Nobody is on the wait list, so add a fill-in player (tap a name or use + Add Player) before you generate teams.</div>`;
+    const gone = (state.teamNames && state.teamsWeek === state.weekNum) ? state.teamNames.filter(x => !state.playing[x]) : [];
+    const added = (state.teamNames && state.teamsWeek === state.weekNum) ? playingNames().filter(x => !state.teamNames.includes(x)) : [];
+    if (gone.length || added.length) html += `<div class="wl-note" style="background:#fdecea;color:#8a1f11"><strong>Changed since teams were made.</strong> Out: ${gone.join(', ') || 'none'}. In: ${added.join(', ') || 'none'}. Put the new player on the team of the player who dropped.</div>`;
+    else if (!state.teamNames || state.teamsWeek !== state.weekNum) {
+      if (t.mins < TEAMS_BY_MINS) html += `<div class="wl-note" style="background:#e8f4ea;color:#1b4332">Sign-ups are closed. Generate teams by 4:00 PM.</div>`;
+    }
+  }
+  box.innerHTML = html;
 }
 
 function isLiveMode() {
-  const now = new Date();
-  const day = now.toLocaleDateString('en-US', {timeZone:'America/Chicago', weekday:'long'});
-  const hour = parseInt(now.toLocaleString('en-US', {timeZone:'America/Chicago', hour:'numeric', hour12:false}));
-  const min = parseInt(now.toLocaleString('en-US', {timeZone:'America/Chicago', minute:'numeric'}));
-  return day === 'Wednesday' && (hour > 17 || (hour === 17 && min >= 30));
+  const t = ctNow();
+  return t.day === 'Wednesday' && t.mins >= LIVE_MINS;
 }
 
-function getNextWednesday530() {
-  const now = new Date();
+function getNextWednesday530(h = 17, m = 30) {
+  const now = window.__WNS_NOW ? new Date(window.__WNS_NOW) : new Date();
   const cst = new Date(now.toLocaleString('en-US', {timeZone:'America/Chicago'}));
   const day = cst.getDay();
   const daysUntilWed = (3 - day + 7) % 7 || 7;
   const nextWed = new Date(cst);
   nextWed.setDate(cst.getDate() + daysUntilWed);
-  nextWed.setHours(17, 30, 0, 0);
+  nextWed.setHours(h, m, 0, 0);
   if (day === 3) {
-    const h = cst.getHours(), m = cst.getMinutes();
-    if (h < 17 || (h === 17 && m < 30)) { nextWed.setDate(cst.getDate()); }
+    const ch = cst.getHours(), cm = cst.getMinutes();
+    if (ch < h || (ch === h && cm < m)) { nextWed.setDate(cst.getDate()); }
   }
+  nextWed._cst = cst;
   return nextWed;
 }
 
@@ -949,33 +1042,40 @@ function updateModeBanner() {
     if (rsvpLabel) rsvpLabel.style.display = 'none';
   } else {
     banner.className = 'mode-banner rsvp';
-    icon.textContent = '📋';
-    title.textContent = 'RSVP Mode';
+    const locked = isSignupLocked();
+    icon.textContent = locked ? '🔒' : '📋';
+    title.textContent = locked ? 'Sign-Ups Closed' : 'Sign-Up Open';
     if (cardTitle) cardTitle.textContent = "Who's Playing This Wednesday?";
-    if (countLabel) countLabel.textContent = 'players RSVPed';
-    if (rsvpLabel) rsvpLabel.style.display = '';
+    if (countLabel) countLabel.textContent = 'players signed up';
+    if (rsvpLabel) rsvpLabel.style.display = locked ? 'none' : '';
 
-    const target = getNextWednesday530();
-    const now = new Date();
-    const diff = target - now;
+    const target = locked ? getNextWednesday530() : getNextWednesday530(12, 0);
+    const diff = target - target._cst;
+    const when = locked ? 'tee time' : 'Wed noon';
     if (diff > 0) {
       const days = Math.floor(diff / 86400000);
       const hrs = Math.floor((diff % 86400000) / 3600000);
       const mins = Math.floor((diff % 3600000) / 60000);
       let cdText = '';
-      if (days > 0) cdText = days + 'd ' + hrs + 'h until Wed 5:30 PM';
-      else if (hrs > 0) cdText = hrs + 'h ' + mins + 'm until Wed 5:30 PM';
-      else cdText = mins + 'm until Wed 5:30 PM';
+      if (days > 0) cdText = days + 'd ' + hrs + 'h until ' + when;
+      else if (hrs > 0) cdText = hrs + 'h ' + mins + 'm until ' + when;
+      else cdText = mins + 'm until ' + when;
       cd.textContent = cdText;
-      sub.textContent = 'RSVP open — selections lock in Wednesday at 5:30 PM CST.';
     }
+    sub.textContent = locked
+      ? 'Closed at noon. Tap your name to drop out or join the wait list. Teams are posted by 4:00 PM.'
+      : 'Tap your name to sign up. Sign-ups close at noon Wednesday.';
     cd.style.background = '#fff3cd';
     cd.style.color = '#856404';
   }
 }
 
 function togglePlayer(name) {
-  state.playing[name] = !state.playing[name];
+  if (!_adminUnlocked && isSignupLocked()) { lockedSignupTap(name); return; }
+  const on = !state.playing[name];
+  state.playing[name] = on;
+  if (on) state.waitlist = (state.waitlist || []).filter(n => n !== name);
+  if (isSignupLocked()) balanceField(state.playing, state.waitlist); // admin change after noon: keep the field even
   saveState();
   renderPlayers();
 }
@@ -1009,7 +1109,8 @@ function updateCount() {
   const n = Object.values(state.playing).filter(Boolean).length;
   const live = isLiveMode();
   document.getElementById('playing-num').textContent = n;
-  document.getElementById('hdr-count').textContent = live ? n + ' playing tonight' : n + ' RSVPed';
+  const w = (state.waitlist || []).length;
+  document.getElementById('hdr-count').textContent = (live ? n + ' playing tonight' : n + ' signed up') + (w ? ' · ' + w + ' waiting' : '');
 }
 
 // ── LOCK PAIRS & SAME HOLE REQUESTS ─────────────────────────────────────────
@@ -1158,6 +1259,14 @@ function generateTeams() {
     .sort((a,b) => a.hcp - b.hcp);
 
   if (playing.length < 2) { alert('Mark at least 2 players as playing first.'); return; }
+  { const t = ctNow();
+    if (t.day === 'Wednesday' && t.mins < SIGNUP_CUTOFF_MINS &&
+        !confirm('Sign-ups are open until noon. Generate teams now anyway?')) return; }
+  if (playing.length % 2 === 1 &&
+      !confirm(playing.length + ' players is an odd number.\n\nLeague rule: add a fill-in player so nobody plays solo.\n\nGenerate with a solo player anyway?')) return;
+  state.teamNames = playing.map(p => p.name); state.teamsWeek = wk;
+  SD('state').set({teamNames: state.teamNames, teamsWeek: wk}, {merge: true}).catch(e => console.log('teamNames save failed', e));
+  renderWaitlistBox();
 
   // Pull out locked pairs from the pool
   const activeLocks = lockedPairs.filter(lp => lp.p1 && lp.p2);
@@ -3578,7 +3687,7 @@ async function init() {
   updateModeBanner();
   showRoundUI();
   updateRoundAdminUI();
-  setInterval(updateModeBanner, 30000);
+  setInterval(() => { updateModeBanner(); renderWaitlistBox(); }, 30000);
 }
 
 init().then(() => {
@@ -3587,7 +3696,13 @@ init().then(() => {
   SD('state').onSnapshot(doc => {
     if (!doc.exists) return;
     const d = doc.data();
-    if (d.playing) { state.playing = d.playing; renderPlayers(); }
+    if (d.playing) {
+      state.playing = d.playing;
+      state.waitlist = Array.isArray(d.waitlist) ? d.waitlist : [];
+      state.teamNames = Array.isArray(d.teamNames) ? d.teamNames : null;
+      state.teamsWeek = d.teamsWeek || null;
+      renderPlayers();
+    }
   });
   db.collection('wns2').doc('state').onSnapshot(doc => {
     if (doc.exists && doc.data().hcps) state.hcps = doc.data().hcps;
@@ -3746,6 +3861,7 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   V.setup({ bottom: 16, commands: [
     // RSVPs (anyone): "add Cary, Jake and Mike" / "Cary and Jake are playing" / "remove Jake"
     { label:'Add players', example:'Add Cary and Jake', test: said => (scGroup() || has(said, ['week','hole','group']) ? null : rsvp(said)), run: r => {
+        if (!_adminUnlocked && isSignupLocked()) return 'Sign-ups closed at noon. Tap your name to drop out or join the wait list.';
         const list = r.idx.map(i => names()[i]);
         V.confirm(r.off ? 'Take off the list?' : 'Add to this week?', list, r.off ? '✓ Remove' : '✓ Add', () => {
           list.forEach(n => { state.playing[n] = !r.off; }); saveState(); renderPlayers(); tab('teams');
