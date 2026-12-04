@@ -3887,11 +3887,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     { label:'Yearly points', say:['yearly','yearly points','points'], run: ()=>tab('yearly') },
     { label:'Payout', say:['payout','weekly payout','payouts','money'], run: ()=>tab('payout') },
     { label:'Pairing history', say:['pairing history','history','pairings'], run: ()=>tab('history') },
-    { label:'Results', say:['results','enter results'], run: ()=>tab('results') },
-    { label:'Weekend games', say:['weekend','weekend games'], run: weekend('') },
-    { label:'Stableford', say:['stableford','stable ford','stapleford'], run: weekend('stableford') },
-    { label:'Wolf', say:['wolf','wolfe','woolf'], run: weekend('wolf') },
-    { label:'NASCAR', say:['nascar','vegas'], run: weekend('nascar') }
+    { label:'Results', say:['results','enter results'], run: ()=>tab('results') }
+    // Weekend Games voice commands removed Dec 4, 2026: weekend games now run in the MSG App.
   ]});
 })();
 </script>
