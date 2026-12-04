@@ -1,0 +1,36 @@
+rules_version = '2';
+// League database rules for wns-scramble (live) and wns-scramble-dev (Dec 4, 2026).
+// Deployed by mvwns.com/w.sh. Before this, every record was open to anyone with the address.
+//
+// Who is who comes from the sign-in made by the MSG App's wnsToken function (MSG-App
+// functions/wns-member.js) or by the GHIN bot:
+//   wnsMember: on the Wednesday league list (or an owner)  -> can read and play
+//   wnsOwner:  David, Karey, Clint (and the GHIN bot)       -> Admin
+// Members can do everything the app lets a player do. The league player list and the GHIN bot's
+// summary only change through Admin or the bot, and only owners delete league records, except the
+// one-off 2-Man Scramble's own records (twoman_*), which its players clear themselves.
+// © 2026 Money Shots Golf. All rights reserved.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function member() { return request.auth != null && request.auth.token.get('wnsMember', false) == true; }
+    function owner() { return member() && request.auth.token.get('wnsOwner', false) == true; }
+
+    match /wns2/{d} {
+      allow read: if member();
+      allow create, update: if owner() || (member() && !(d in ['players', 'ghinbot']));
+      allow delete: if owner() || (member() && d.matches('twoman_.*'));
+      // Team scorecards under a live round (round2027/teamScores, twoman_round/teamScores, ...)
+      match /{rest=**} {
+        allow read, write: if member();
+      }
+    }
+
+    // Weekend Games, More Games, Maritime, KC vs CH (hidden pages, kept for their history)
+    match /weekendGames/{rest=**} {
+      allow read, write: if member();
+    }
+    match /weekendHistory/{rest=**} {
+      allow read, write: if member();
+    }
+  }
+}

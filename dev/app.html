@@ -515,6 +515,7 @@ body.yardage-open{overflow:hidden}
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyBiiE5BRUO_fUPVFVWi2C6IdiZUgzRhp6c",
@@ -540,6 +541,7 @@ const db = firebase.firestore();
 const SEASON = 2027;
 const SD = id => db.collection('wns2').doc(id + SEASON);
 </script>
+<script src="/wns-auth.js?v=20261204"></script><!-- sign in with MSG Golf (members only) -->
 <script>
 /* ---- Handicap index + tees (shared by the Wednesday scramble and weekend games) ----
    Saved at wns2/handicaps: { tees: {id:{name,rating,slope,par}}, players: {name:{index,wed,wkd}} }.
@@ -841,7 +843,12 @@ function showPage(id, btn) {
   if (id === 'scorecard') { showRoundUI(); refreshLiveBoard(); }
 }
 
-const ADMIN_PIN = '1990';
+// Admin is for David, Karey and Clint: their MSG Golf logins carry wnsOwner (wns-auth.js). No PIN (Dec 4, 2026).
+const isOwnerLogin = () => !!(window.WNSAuth && WNSAuth.owner);
+document.addEventListener('wns-auth', () => {
+  const b = document.getElementById('show-admin-btn');
+  if (b && !state.adminVisible) b.style.display = isOwnerLogin() ? '' : 'none';
+});
 let _adminUnlocked = false;
 
 function toggleAdmin() {
@@ -854,16 +861,9 @@ function toggleAdmin() {
     saveState();
     renderPlayers(); // tee pickers lock again
   } else {
-    // Showing — require PIN if not already unlocked this session
-    if (!_adminUnlocked) {
-      const entered = prompt('Enter Admin PIN:');
-      if (entered === null) return; // cancelled
-      if (entered !== ADMIN_PIN) {
-        alert('Incorrect PIN.');
-        return;
-      }
-      _adminUnlocked = true;
-    }
+    // Showing — only for the owners' logins
+    if (!isOwnerLogin()) { alert('Admin is for David, Karey and Clint.'); return; }
+    _adminUnlocked = true;
     state.adminVisible = true;
     document.getElementById('admin-section').style.display = '';
     document.getElementById('show-admin-btn').style.display = 'none';
@@ -3650,10 +3650,10 @@ async function init() {
   // Apply UI state
   document.getElementById('week-num').value = state.weekNum;
   document.getElementById('reroll-num').value = state.reroll;
-  // Admin always starts hidden on page load — PIN required to unlock
+  // Admin always starts hidden on page load; the 🔒 Admin button shows only for the owners' logins
   state.adminVisible = false;
   document.getElementById('admin-section').style.display = 'none';
-  document.getElementById('show-admin-btn').style.display = '';
+  document.getElementById('show-admin-btn').style.display = isOwnerLogin() ? '' : 'none';
 
   // Apply HCP overrides from Firebase to roster
   if (state.hcps) {
@@ -3845,12 +3845,6 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     saveState(); renderPlayers();
     tab('teams'); document.getElementById('admin-section').scrollIntoView({block:'start'});
   }
-  // Spoken PIN, for now (David's ask, Oct 20): "admin one nine nine zero", or "admin" then the PIN
-  const pinIn = said => V.norm(said).replace(/[^0-9]/g, '');
-  function checkPin(alts){
-    if(alts.some(a => pinIn(a) === ADMIN_PIN || pinIn(a).endsWith(ADMIN_PIN))){ unlockAdmin(); V.flash('✓ Admin unlocked', ''); }
-    else V.say('Wrong PIN', 'Heard: “' + alts[0] + '”. Say “admin” to try again, or tap 🔒 Admin.');
-  }
   const OUT = ['remove','take off','take out','drop','scratch','not playing','is out','are out','out','delete','uncheck'];
   const IN  = ['add','playing','is in','are in','in','check in','sign up','put','rsvp'];
   function rsvp(said){
@@ -3870,11 +3864,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     { label:'Who’s playing', say:['who is playing','who s playing','whos playing','how many','how many playing','who is in'], run: ()=>{
         const list = names().filter(n => state.playing[n]); tab('teams');
         V.say(list.length + ' playing', list.length ? list.join(', ') : 'Nobody yet.'); return 'asked'; } },
-    // Admin: "admin" (then the PIN), or "admin one nine nine zero"
-    { label:'Admin', say:['admin','administrator','open admin','unlock admin','admin mode'], run: said => {
-        if(_adminUnlocked){ if(!state.adminVisible) unlockAdmin(); else tab('teams'); return; }
-        if(pinIn(said).length >= 4){ checkPin([said]); return 'asked'; }
-        V.listenFor('Say the admin PIN', 'Listening… say the four numbers.', checkPin); return 'asked'; } },
+    // Admin: "admin" opens it for the owners' logins (no PIN since Dec 4, 2026)
+    { label:'Admin', say:['admin','administrator','open admin','unlock admin','admin mode'], run: () => {
+        if(!isOwnerLogin()) return 'Admin is for David, Karey and Clint.';
+        if(!state.adminVisible) unlockAdmin(); else tab('teams'); } },
     { label:'Hide admin', say:['hide admin','close admin','lock admin','exit admin'], run: ()=>{ if(state.adminVisible) toggleAdmin(); } },
     { label:'Week', example:'Week 34', re:/\bweek (\d{1,2})\b/, run: m=>{
         const why = needAdmin(); if(why) return why;

@@ -14,6 +14,7 @@
 import { GhinClient } from 'ghin';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, updateDoc, setDoc, FieldPath } from 'firebase/firestore';
+import { getAuth, signInWithCustomToken } from 'firebase/auth';
 import { appendFileSync } from 'node:fs';
 
 const PROJECTS = {
@@ -119,13 +120,33 @@ async function lookupByGhin(client, ghinNo) {
 const inTexas = (g) => /(^|-)TX$/i.test(String(g.state || '').trim()) || /texas/i.test(String(g.state || ''));
 const pause = () => (QUICK ? sleep(1500 + Math.random() * 2000) : sleep(2500 + Math.random() * 3500)); // spaced out like a person looking people up
 
+// League database sign-in (Dec 4, 2026). The league database only lets in signed-in members, so the bot
+// signs in as "GHIN bot" (owner rights). GitHub signs in to Google with no key file (Workload Identity,
+// set up by mvwns.com/w.sh) and the bot makes its own sign-in as the project's msg-signer account.
+// Without that setup (no GOOGLE_APPLICATION_CREDENTIALS) it carries on unsigned, as before.
+async function openDb(target, name) {
+  const app = initializeApp(PROJECTS[target], name);
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    try {
+      const admin = await import('firebase-admin/app');
+      const { getAuth: adminAuth } = await import('firebase-admin/auth');
+      const pid = PROJECTS[target].projectId;
+      const signer = admin.initializeApp({ projectId: pid, serviceAccountId: `msg-signer@${pid}.iam.gserviceaccount.com` }, `signer-${name || target}`);
+      const token = await adminAuth(signer).createCustomToken('ghin-bot', { wnsMember: true, wnsOwner: true, wnsName: 'GHIN bot' });
+      await signInWithCustomToken(getAuth(app), token);
+      console.log(`Signed in to ${pid} as the GHIN bot.`);
+    } catch (e) { console.log(`Note: league sign-in skipped for ${target} (${e.message}).`); }
+  }
+  return getFirestore(app);
+}
+
 const summary = [];
 let statusRef = null; // wns2/ghinbot, once the database is open
 const log = (line) => { console.log(line); summary.push(line); };
 
 async function main() {
   if (!process.env.GHIN_USER || !process.env.GHIN_PASSWORD) throw new Error('GHIN_USER / GHIN_PASSWORD secrets are not set.');
-  const db = getFirestore(initializeApp(PROJECTS[TARGET]));
+  const db = await openDb(TARGET);
   const playersRef = doc(db, 'wns2', 'players');
   const hcRef = doc(db, 'wns2', 'handicaps');
   const roster = (await getDoc(playersRef)).data()?.roster;
@@ -242,7 +263,7 @@ async function main() {
   // summary to wns-scramble-dev. A failure here is noted but doesn't fail the run.
   if (TARGET === 'live' && !DRY_RUN) {
     try {
-      const dev = getFirestore(initializeApp(PROJECTS.dev, 'dev-mirror'));
+      const dev = await openDb('dev', 'dev-mirror');
       const [lp, lh] = await Promise.all([getDoc(playersRef), getDoc(hcRef)]);
       await setDoc(doc(dev, 'wns2', 'players'), { roster: lp.data().roster }, { merge: true });
       await setDoc(doc(dev, 'wns2', 'handicaps'), { players: lh.data().players }, { merge: true });

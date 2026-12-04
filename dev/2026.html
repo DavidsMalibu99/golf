@@ -507,6 +507,7 @@ body.yardage-open{overflow:hidden}
 <script src="/photos/photos.js" async onload="try{renderPlayers()}catch(e){}"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyBiiE5BRUO_fUPVFVWi2C6IdiZUgzRhp6c",
@@ -534,6 +535,7 @@ const db = firebase.firestore();
   F.WriteBatch.prototype.commit = none;
 })();
 </script>
+<script src="/wns-auth.js?v=20261204"></script><!-- sign in with MSG Golf (members only) -->
 <script>
 /* ---- Handicap index + tees (shared by the Wednesday scramble and weekend games) ----
    Saved at wns2/handicaps: { tees: {id:{name,rating,slope,par}}, players: {name:{index,wed,wkd}} }.

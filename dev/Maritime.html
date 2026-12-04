@@ -81,6 +81,7 @@
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="maritime-core.js"></script>
 </head>
 <body>
@@ -619,6 +620,7 @@ function newSeason(){
 render();
 if(view==='season') loadHistory();
 </script>
+<script src="/wns-auth.js?v=20261204"></script><!-- sign in with MSG Golf (members only) -->
 <script>
 // Dev only: give every player in the live round random but realistic scores and putts
 function devFill(upTo){
