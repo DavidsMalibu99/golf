@@ -3535,8 +3535,27 @@ function rosterEsc(s) {
 }
 
 // 👥 Players: fix names, add GHIN numbers, hide players who've left. One place for every app.
-function openRosterEditor() {
+// Mobile / email per player (Dec 5, 2026): the Scramble sign-in list, wnsMembers/{"+19365551234" or
+// "name@example.com"} = { playerId, name, owner, kind }. Only owners read or change it (wns-auth.js).
+let rosterMembers = {}; // playerId -> { phone, email }
+let rosterMemberDocs = []; // every wnsMembers doc: { id, ...data }
+async function loadRosterMembers() {
+  rosterMembers = {}; rosterMemberDocs = [];
+  try {
+    const snap = await db.collection('wnsMembers').get();
+    snap.forEach(d => {
+      const x = d.data(); rosterMemberDocs.push({ id: d.id, ...x });
+      if (!x.playerId) return;
+      const m = rosterMembers[x.playerId] || (rosterMembers[x.playerId] = {});
+      if (x.kind === 'email' || d.id.includes('@')) m.email = d.id; else m.phone = d.id;
+    });
+  } catch (e) { console.warn('Sign-in list not loaded', e); }
+}
+const rosterPhoneText = (k) => { const d = String(k || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : (k || ''); };
+
+async function openRosterEditor() {
   if (!MASTER_ROSTER) { alert('The master player list is not set up yet.'); return; }
+  await loadRosterMembers();
   let box = document.getElementById('roster-editor');
   if (!box) {
     box = document.createElement('div'); box.id = 'roster-editor';
@@ -3549,15 +3568,19 @@ function openRosterEditor() {
       <td style="${cell}"><input data-k="ghin" value="${rosterEsc(p.ghin || '')}" inputmode="numeric" placeholder="GHIN #" style="width:90px"></td>
       <td style="${cell};text-align:center"><input type="checkbox" data-k="noGhin" ${p.noGhin ? 'checked' : ''}></td>
       <td style="${cell};text-align:center;white-space:nowrap">${rosterIndexCell(p.name)}</td>
-      <td style="${cell};text-align:center"><input type="checkbox" data-k="active" ${p.active !== false ? 'checked' : ''}></td></tr>`).join('');
-  box.innerHTML = `<div style="background:#fff;max-width:620px;margin:0 auto;border-radius:12px;padding:16px;font-size:13px">
+      <td style="${cell};text-align:center"><input type="checkbox" data-k="active" ${p.active !== false ? 'checked' : ''}></td>
+      <td style="${cell}"><input data-k="phone" type="tel" value="${rosterEsc(rosterPhoneText(rosterMembers[p.id]?.phone))}" placeholder="Mobile" style="width:120px"></td>
+      <td style="${cell}"><input data-k="email" type="email" value="${rosterEsc(rosterMembers[p.id]?.email || '')}" placeholder="Email" style="width:170px"></td></tr>`).join('');
+  const admins = rosterMemberDocs.filter(d => d.owner).map(d => d.name || d.id);
+  box.innerHTML = `<div style="background:#fff;max-width:960px;margin:0 auto;border-radius:12px;padding:16px;font-size:13px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">👥 Players</h3>
       <button class="btn gray" onclick="document.getElementById('roster-editor').remove()">Close</button></div>
     <p style="color:#666;margin:0 0 10px">One player list for the Wednesday Scramble, Weekend Games, More Games, KC vs CH and the MSG App league groups. Fix a name, add a GHIN number, or untick <b>Active</b> to hide someone who has left. Past results keep the name they were played under. Handicaps are still set with 🏌️ Index &amp; Tees.</p>
     <p style="color:#666;margin:0 0 10px">GHIN update: every Tuesday and Thursday night the bot refreshes the index of everyone with a GHIN # and finds missing GHIN numbers when there's exactly one clear match. Tick <b>No GHIN</b> for players without one: the bot leaves their index exactly as you entered it. Anyone it can't find keeps their current index.</p>
+    <p style="color:#666;margin:0 0 10px"><b>Sign-in:</b> players sign in to this app with the <b>Mobile</b> number or <b>Email</b> on their line (a text code or an emailed link). Only <b>Active</b> players can sign in. Admin: ${rosterEsc(admins.length ? [...new Set(admins)].join(', ') : 'David, Karey and Clint')}.</p>
     <div id="ghinbot-last" style="margin:0 0 10px;font-size:12px;color:#555"></div>
-    <table style="width:100%;border-collapse:collapse" id="roster-table">
-      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th></tr>${rows}</table>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="roster-table">
+      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th><th>Mobile</th><th>Email</th></tr>${rows}</table></div>
     <div id="roster-msg" style="margin:8px 0;font-size:12px"></div>
     <button class="btn" style="background:#2d6a4f" onclick="saveRosterEditor()">Save</button>
   </div>`;
@@ -3599,6 +3622,7 @@ function rosterConfirmGhin(btn, name, ghin) {
 async function saveRosterEditor() {
   const msg = document.getElementById('roster-msg');
   const next = MASTER_ROSTER.map(p => ({ ...p }));
+  const contacts = {};
   const renames = {};
   for (const tr of document.querySelectorAll('#roster-table tr[data-id]')) {
     const p = next.find(x => x.id === tr.dataset.id);
@@ -3609,6 +3633,22 @@ async function saveRosterEditor() {
     if (nm !== p.name) renames[p.name] = nm;
     p.name = nm; p.ghin = ghin; p.active = tr.querySelector('[data-k=active]').checked;
     p.noGhin = tr.querySelector('[data-k=noGhin]').checked;
+    const phTxt = tr.querySelector('[data-k=phone]').value.trim();
+    const emTxt = tr.querySelector('[data-k=email]').value.trim().toLowerCase();
+    const ph = phTxt ? WNSAuth.e164(phTxt) : '';
+    if (phTxt && !ph) { msg.style.color = '#c0392b'; msg.textContent = `${nm}: type a 10-digit mobile number.`; return; }
+    if (emTxt && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emTxt)) { msg.style.color = '#c0392b'; msg.textContent = `${nm}: that email doesn't look right.`; return; }
+    contacts[p.id] = { phone: ph, email: emTxt, name: nm, active: p.active };
+  }
+  // Each mobile number and email on one player only.
+  const owners = new Set(rosterMemberDocs.filter(d => d.owner).map(d => d.id));
+  const want = {}; // key -> { playerId, name, kind }
+  for (const [pid, c] of Object.entries(contacts)) {
+    for (const [k, kind] of [[c.phone, 'phone'], [c.email, 'email']]) {
+      if (!k) continue;
+      if (want[k]) { msg.style.color = '#c0392b'; msg.textContent = `${k} is on two players (${want[k].name} and ${c.name}).`; return; }
+      want[k] = { playerId: pid, name: c.name, kind, active: c.active };
+    }
   }
   const seen = new Set();
   for (const p of next) {
@@ -3630,6 +3670,18 @@ async function saveRosterEditor() {
     }
     MASTER_ROSTER = next;
     await saveMasterRoster();
+    // The sign-in list: active players' numbers and emails in, everything else out (owners stay).
+    const batch = db.batch();
+    for (const d of rosterMemberDocs) {
+      if (owners.has(d.id)) continue;
+      const w = want[d.id];
+      if (!w || !w.active) batch.delete(db.collection('wnsMembers').doc(d.id));
+    }
+    for (const [k, w] of Object.entries(want)) {
+      if (!w.active || owners.has(k)) continue;
+      batch.set(db.collection('wnsMembers').doc(k), { playerId: w.playerId, name: w.name, owner: false, kind: w.kind });
+    }
+    await batch.commit();
     location.reload();
   } catch (e) {
     msg.style.color = '#c0392b'; msg.textContent = 'Could not save: ' + e.message;

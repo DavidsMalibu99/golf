@@ -1,12 +1,12 @@
-/* Sign-in for the Wednesday Night Scramble pages (Dec 4, 2026).
-   Players sign in with their MSG Golf login. "Sign in with MSG Golf" opens
-   msg-golf.com/#/scramble-signin/<this page> (msg-golf-dev.web.app for the /dev/ pages). Once signed
-   in there, the MSG App checks he's a league member (MSG-App functions/wns-member.js) and sends him
-   back here with a one-time sign-in in the address (#wnst=...), which this file uses and removes.
-   He then stays signed in on that phone or computer.
+/* Sign-in for the Wednesday Night Scramble pages (Dec 5, 2026: Scramble-only logins, David's
+   option 2). Players sign in right here with a text code to their mobile number, or a link sent to
+   their email. These logins belong to the Scramble only; they don't make anyone an MSG App member.
 
-   The league database only lets in members (claim wnsMember). David, Karey and Clint also get
-   wnsOwner, which is what opens Admin (no PIN).
+   Who gets in: a mobile number or email on the league list. The list is kept in wns2's sibling
+   collection wnsMembers/{key} (key = "+19365551234" or "name@example.com"), written from
+   Admin → 👥 Players and by the MSG App when an owner approves a Wednesday sign-up. David, Karey and
+   Clint's entries carry owner: true, which opens Admin (no PIN). The database rules
+   (tools/wns-firestore.rules) check the same list.
 
    Load order on a page: firebase-app-compat, firebase-firestore-compat, firebase-auth-compat, the
    script that calls firebase.initializeApp, then this file. Pages read window.WNSAuth:
@@ -16,71 +16,163 @@
    © 2026 Money Shots Golf. All rights reserved. */
 (function () {
   var DEV = location.pathname.indexOf('/dev/') === 0;
-  var MSG = DEV ? 'https://msg-golf-dev.web.app' : 'https://msg-golf.com';
-  var page = location.pathname.replace(/^\/+/, '') || 'app.html';
   var auth = firebase.auth();
-
+  var fdb = firebase.firestore();
+  var SIGNUP = 'https://msg-golf.com/#/wednesday';
   var WNS = window.WNSAuth = {
     user: null, member: false, owner: false, name: '',
-    signInUrl: MSG + '/#/scramble-signin/' + encodeURIComponent(page),
-    signUpUrl: MSG + '/#/wednesday',
     signOut: function () { return auth.signOut().then(function () { location.reload(); }); }
   };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  /** "(936) 555-1234" -> "+19365551234" (US numbers; a number typed with + is kept as typed). */
+  var e164 = function (v) {
+    var t = String(v || '').trim();
+    var d = t.replace(/\D/g, '');
+    if (t.charAt(0) === '+') return d.length >= 10 ? '+' + d : '';
+    if (d.length === 10) return '+1' + d;
+    if (d.length === 11 && d.charAt(0) === '1') return '+' + d;
+    return '';
+  };
+  WNS.e164 = e164;
 
-  // Coming back from msg-golf.com with a one-time sign-in: use it, take it out of the address, and
-  // reload so the page loads everything signed in.
-  var m = location.hash.match(/(?:^#|&)wnst=([^&]+)/);
-  if (m) {
-    var tok = decodeURIComponent(m[1]);
-    var rest = location.hash.replace(/(?:^#|&)wnst=[^&]+/, '').replace(/^&/, '#');
-    history.replaceState(null, '', location.pathname + location.search + (rest.length > 1 ? rest : ''));
-    WNS.ready = auth.signInWithCustomToken(tok).then(function () { location.reload(); return new Promise(function () {}); },
-      function (e) { console.warn('Scramble sign-in failed', e); return check(); });
-  } else {
-    WNS.ready = check();
+  // Coming back from an emailed sign-in link.
+  var linkDone = Promise.resolve();
+  if (auth.isSignInWithEmailLink(location.href)) {
+    var em = null;
+    try { em = localStorage.getItem('wns-email'); } catch (e) { /* storage blocked */ }
+    if (!em) em = window.prompt('To finish signing in, type the email address the link was sent to:');
+    linkDone = auth.signInWithEmailLink(String(em || '').trim(), location.href)
+      .then(function () {
+        try { localStorage.removeItem('wns-email'); } catch (e) { /* ignore */ }
+        location.replace(location.pathname); // drop the link's codes from the address and load signed in
+        return new Promise(function () {});
+      }, function (e) { console.warn('Email sign-in failed', e); WNS.linkError = e; });
   }
 
-  function check() {
-    return new Promise(function (res) { var stop = auth.onAuthStateChanged(function (u) { stop(); res(u); }); })
-      .then(function (u) {
-        if (!u) return null;
-        return u.getIdTokenResult().then(function (t) {
-          WNS.user = u; WNS.member = !!t.claims.wnsMember; WNS.owner = !!t.claims.wnsOwner; WNS.name = t.claims.wnsName || '';
+  WNS.ready = linkDone
+    .then(function () { return new Promise(function (res) { var stop = auth.onAuthStateChanged(function (u) { stop(); res(u); }); }); })
+    .then(function (u) {
+      if (!u) return null;
+      WNS.user = u;
+      var keys = [];
+      if (u.phoneNumber) keys.push(u.phoneNumber);
+      if (u.email && u.emailVerified) keys.push(u.email.toLowerCase());
+      return Promise.all(keys.map(function (k) { return fdb.collection('wnsMembers').doc(k).get().then(function (s) { return s.exists ? s.data() : null; }, function () { return null; }); }))
+        .then(function (docs) {
+          docs.forEach(function (d) {
+            if (!d) return;
+            WNS.member = true;
+            if (d.owner === true) WNS.owner = true;
+            if (d.name && !WNS.name) WNS.name = d.name;
+          });
+          if (!WNS.name) WNS.name = u.displayName || u.phoneNumber || u.email || '';
           return u;
         });
-      })
-      .catch(function (e) { console.warn(e); return null; })
-      .then(function () {
-        var done = function () { if (WNS.member) showChip(); else showGate(); document.dispatchEvent(new Event('wns-auth')); };
-        if (document.body) done(); else document.addEventListener('DOMContentLoaded', done);
-        return WNS;
-      });
-  }
+    })
+    .catch(function (e) { console.warn(e); return null; })
+    .then(function () {
+      var done = function () { if (WNS.member) showChip(); else showGate(); document.dispatchEvent(new Event('wns-auth')); };
+      if (document.body) done(); else document.addEventListener('DOMContentLoaded', done);
+      return WNS;
+    });
 
-  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var S = {
+    wrap: 'position:fixed;inset:0;z-index:2147483000;background:#1c2b22;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto',
+    gold: 'display:block;width:100%;margin:14px 0 8px;background:#c9a84c;color:#1c2b22;font-weight:800;font-size:18px;border:0;padding:14px 18px;border-radius:10px;cursor:pointer',
+    input: 'display:block;width:100%;box-sizing:border-box;font-size:20px;padding:12px 14px;border-radius:10px;border:2px solid #c9a84c;background:#fff;color:#111;text-align:center',
+    link: 'background:none;border:0;color:#c9a84c;font-size:15px;text-decoration:underline;cursor:pointer;padding:6px'
+  };
 
   function showGate() {
-    var signedInNotMember = !!WNS.user;
     var d = document.createElement('div');
     d.id = 'wns-gate';
-    d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;background:#1c2b22;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto');
-    d.innerHTML =
-      '<div style="max-width:420px;width:100%;text-align:center">' +
-        '<div style="font-size:13px;letter-spacing:.18em;color:#c9a84c;font-weight:700;margin-bottom:10px">MONEY SHOTS GOLF' + (DEV ? ' · DEV' : '') + '</div>' +
-        '<h1 style="font-family:Georgia,serif;font-size:30px;line-height:1.15;margin:0 0 14px">Wednesday Night Scramble</h1>' +
-        (signedInNotMember
-          ? '<p style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.9)">Your login isn’t on the Wednesday league list yet. Ask David, Karey or Clint to add you, or sign up below.</p>'
-          : '<p style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.9)">Members sign in with their <b>MSG Golf</b> login, the same one you use at msg-golf.com. No account yet? You can make one there in a minute with your phone number.</p>') +
-        '<a href="' + esc(WNS.signInUrl) + '" style="display:block;margin:22px 0 12px;background:#c9a84c;color:#1c2b22;font-weight:800;font-size:18px;text-decoration:none;padding:14px 18px;border-radius:10px">' +
-          (signedInNotMember ? 'Try a different login' : 'Sign in with MSG Golf') + '</a>' +
-        '<a href="' + esc(WNS.signUpUrl) + '" style="display:block;border:2px solid #c9a84c;color:#c9a84c;font-weight:700;font-size:16px;text-decoration:none;padding:12px 18px;border-radius:10px">New to the league? Sign up</a>' +
-        (signedInNotMember ? '<p style="margin-top:16px"><a href="#" id="wns-gate-out" style="color:rgba(255,255,255,.75)">Sign out</a></p>' : '') +
-        '<p style="margin-top:22px"><a href="/" style="color:rgba(255,255,255,.6);font-size:14px">‹ Back to mvwns.com</a></p>' +
-        '<p style="margin-top:18px;font-size:12px;color:rgba(255,255,255,.4)">© 2026 Money Shots Golf. All rights reserved.</p>' +
-      '</div>';
+    d.setAttribute('style', S.wrap);
     document.body.appendChild(d);
-    var out = document.getElementById('wns-gate-out');
-    if (out) out.onclick = function (e) { e.preventDefault(); WNS.signOut(); };
+    var head = '<div style="font-size:13px;letter-spacing:.18em;color:#c9a84c;font-weight:700;margin-bottom:10px">MONEY SHOTS GOLF' + (DEV ? ' · DEV' : '') + '</div>' +
+      '<h1 style="font-family:Georgia,serif;font-size:30px;line-height:1.15;margin:0 0 14px">Wednesday Night Scramble</h1>';
+    var foot = '<p style="margin-top:22px"><a href="/" style="color:rgba(255,255,255,.6);font-size:14px">‹ Back to mvwns.com</a></p>' +
+      '<p style="margin-top:14px;font-size:12px;color:rgba(255,255,255,.4)">© 2026 Money Shots Golf. All rights reserved.</p>';
+    var box = function (html) { d.innerHTML = '<div style="max-width:400px;width:100%;text-align:center">' + head + html + foot + '</div>'; };
+    var say = function (id, text, bad) { var el = document.getElementById(id); if (el) { el.textContent = text; el.style.color = bad ? '#ff9b8f' : 'rgba(255,255,255,.8)'; } };
+
+    if (WNS.user) { // signed in, but not on the league list
+      box('<p style="font-size:16px;line-height:1.5">You’re signed in as <b>' + esc(WNS.user.phoneNumber || WNS.user.email || 'someone') + '</b>, but that isn’t on the Wednesday league list yet.</p>' +
+        '<p style="font-size:15px;line-height:1.5;color:rgba(255,255,255,.8)">Ask David, Karey or Clint to add your mobile number or email in the league list. New to the league? Sign up first.</p>' +
+        '<a href="' + SIGNUP + '" style="' + S.gold + ';text-decoration:none">Sign up for the league</a>' +
+        '<button type="button" id="wns-out" style="' + S.link + '">Sign in with a different number or email</button>');
+      document.getElementById('wns-out').onclick = function () { WNS.signOut(); };
+      return;
+    }
+
+    var phoneStep = function () {
+      box('<p style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.9)">Members sign in with the mobile number on the league list. We’ll text you a code.</p>' +
+        '<input id="wns-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(936) 555-1234" style="' + S.input + '">' +
+        '<button type="button" id="wns-send" style="' + S.gold + '">Text me a code</button>' +
+        '<div id="wns-msg" style="min-height:20px;font-size:14px"></div>' +
+        '<div id="wns-recaptcha"></div>' +
+        '<button type="button" id="wns-use-email" style="' + S.link + '">Use my email instead</button><br>' +
+        '<a href="' + SIGNUP + '" style="color:rgba(255,255,255,.75);font-size:14px">New to the league? Sign up</a>');
+      var verifier = new firebase.auth.RecaptchaVerifier('wns-recaptcha', { size: 'invisible' });
+      document.getElementById('wns-use-email').onclick = emailStep;
+      var send = document.getElementById('wns-send');
+      var go = function () {
+        var num = e164(document.getElementById('wns-phone').value);
+        if (!num) { say('wns-msg', 'Type your 10-digit mobile number.', true); return; }
+        send.disabled = true; send.textContent = 'Sending…'; say('wns-msg', '');
+        auth.signInWithPhoneNumber(num, verifier).then(function (conf) { codeStep(num, conf); }, function (e) {
+          console.warn(e); send.disabled = false; send.textContent = 'Text me a code';
+          say('wns-msg', e && e.code === 'auth/too-many-requests' ? 'Too many tries. Wait a few minutes and try again.' : 'Couldn’t send the text. Check the number and try again.', true);
+          try { verifier.render().then(function (id) { window.grecaptcha && grecaptcha.reset(id); }); } catch (x) { /* ignore */ }
+        });
+      };
+      send.onclick = go;
+      document.getElementById('wns-phone').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+      document.getElementById('wns-phone').focus();
+    };
+
+    var codeStep = function (num, conf) {
+      box('<p style="font-size:16px;line-height:1.5">We texted a code to <b>' + esc(num) + '</b>. Type it here:</p>' +
+        '<input id="wns-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="' + S.input + ';letter-spacing:.3em">' +
+        '<button type="button" id="wns-ok" style="' + S.gold + '">Sign in</button>' +
+        '<div id="wns-msg" style="min-height:20px;font-size:14px"></div>' +
+        '<button type="button" id="wns-back" style="' + S.link + '">Use a different number</button>');
+      document.getElementById('wns-back').onclick = function () { location.reload(); };
+      var ok = document.getElementById('wns-ok');
+      var go = function () {
+        var code = document.getElementById('wns-code').value.replace(/\D/g, '');
+        if (code.length < 6) { say('wns-msg', 'The code is 6 numbers.', true); return; }
+        ok.disabled = true; ok.textContent = 'Checking…';
+        conf.confirm(code).then(function () { location.reload(); }, function () {
+          ok.disabled = false; ok.textContent = 'Sign in'; say('wns-msg', 'That code didn’t work. Check it and try again.', true);
+        });
+      };
+      ok.onclick = go;
+      document.getElementById('wns-code').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+      document.getElementById('wns-code').focus();
+    };
+
+    var emailStep = function () {
+      box('<p style="font-size:16px;line-height:1.5;color:rgba(255,255,255,.9)">Type the email on the league list. We’ll email you a sign-in link; open it on this phone.</p>' +
+        '<input id="wns-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" style="' + S.input + '">' +
+        '<button type="button" id="wns-send" style="' + S.gold + '">Email me a link</button>' +
+        '<div id="wns-msg" style="min-height:20px;font-size:14px"></div>' +
+        '<button type="button" id="wns-use-phone" style="' + S.link + '">Use my mobile number instead</button>');
+      document.getElementById('wns-use-phone').onclick = phoneStep;
+      var send = document.getElementById('wns-send');
+      send.onclick = function () {
+        var em = document.getElementById('wns-email').value.trim();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { say('wns-msg', 'Type your email address.', true); return; }
+        send.disabled = true; send.textContent = 'Sending…';
+        auth.sendSignInLinkToEmail(em, { url: location.origin + location.pathname, handleCodeInApp: true }).then(function () {
+          try { localStorage.setItem('wns-email', em); } catch (e) { /* ignore */ }
+          say('wns-msg', 'Sent. Open the email on this phone and tap the link. (Check junk mail if it isn’t there in a minute.)');
+          send.textContent = 'Sent';
+        }, function (e) { console.warn(e); send.disabled = false; send.textContent = 'Email me a link'; say('wns-msg', 'Couldn’t send the email. Try again, or use your mobile number.', true); });
+      };
+    };
+
+    if (WNS.linkError) { emailStep(); say('wns-msg', 'That sign-in link didn’t work (it may have been used already). Send a new one.', true); }
+    else phoneStep();
   }
 
   function showChip() {

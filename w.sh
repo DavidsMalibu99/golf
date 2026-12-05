@@ -4,11 +4,14 @@
 #   curl -sL mvwns.com/w.sh | bash -s live       <- the real league database (wns-scramble)
 #   curl -sL mvwns.com/w.sh | bash -s dev undo   <- put the database rules back the way they were
 #
-# What it does for that database:
+# What it does for that database (Scramble-only logins, Dec 5, 2026):
 #   1. Turns on the Google services it needs.
-#   2. Makes a "msg-signer" robot account the MSG Golf app may sign league sign-ins as.
-#   3. Lets the GHIN bot (GitHub) sign in with no key file.
-#   4. Saves a copy of the current database rules, then switches on the members-only rules
+#   2. Sign-in: text code and emailed link, mvwns.com allowed, texts to US numbers.
+#   3. The sign-in list: David, Karey and Clint as Admin (wnsMembers). Players are added in
+#      Admin -> Players (Mobile / Email).
+#   4. Robots: a "msg-signer" account that the MSG App (owners only) and the GHIN bot sign as;
+#      the GHIN bot (GitHub) signs in with no key file.
+#   5. Saves a copy of the current database rules, then switches on the members-only rules
 #      (tools/wns-firestore.rules). "undo" switches the saved copy back on.
 # Safe to run again.
 # © 2026 Money Shots Golf. All rights reserved.
@@ -58,7 +61,37 @@ if echo "$CFG" | grep -q CONFIGURATION_NOT_FOUND; then
 fi
 ok "Firebase sign-in is switched on for $P"
 
-echo "== 2. msg-signer (signs league sign-ins) =="
+echo "== 2. Sign-in: text code and emailed link =="
+CFGJSON=$(api "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config")
+PATCH=$(T="$T" python3 -c '
+import json,sys,os
+c=json.loads(sys.stdin.read() or "{}")
+doms=set(c.get("authorizedDomains",[]))|{"mvwns.com","www.mvwns.com"}
+phone={"enabled":True}
+if os.environ["T"]=="dev": phone["testPhoneNumbers"]={"+16505550142":"314159"}
+print(json.dumps({"signIn":{"email":{"enabled":True,"passwordRequired":False},"phoneNumber":phone},
+  "authorizedDomains":sorted(doms),"smsRegionConfig":{"allowlistOnly":{"allowedRegions":["US"]}}}))' <<<"$CFGJSON")
+R=$(api -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=signIn.email,signIn.phoneNumber,authorizedDomains,smsRegionConfig" -d "$PATCH")
+if echo "$R" | grep -q '"authorizedDomains"'; then ok "text code + email link on; mvwns.com allowed; texts to US numbers"
+else warn "could not switch every sign-in setting on: $(echo "$R" | head -c 300)"; fi
+[ "$T" = "dev" ] && ok "DEV test number: (650) 555-0142, code 314159 (no text is sent)"
+
+echo "== 3. Sign-in list: Admin =="
+member() { # key name owner
+  local K="$1" NM="$2" OW="$3" ENC
+  ENC=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1],safe=""))' "$K")
+  api -X PATCH "https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documents/wnsMembers/$ENC" \
+    -d "{\"fields\":{\"name\":{\"stringValue\":\"$NM\"},\"owner\":{\"booleanValue\":$OW},\"kind\":{\"stringValue\":\"$( [[ "$K" == *@* ]] && echo email || echo phone )\"}}}" | grep -q '"name"' \
+    && ok "$NM ($K)" || warn "could not add $K"
+}
+member "davidmeyer@moneyshotsgolf.com" "David Meyer" true
+member "+18323708557" "David Meyer" true
+member "kareycarter@moneyshotsgolf.com" "Karey Carter" true
+member "clintacus@yahoo.com" "Clint Wedgeworth" true
+member "+12814138783" "Clint Wedgeworth" true
+[ "$T" = "dev" ] && member "+16505550142" "Test login (DEV)" true
+
+echo "== 4. msg-signer (the MSG App and the GHIN bot sign as it) =="
 gcloud iam service-accounts describe "$SIGNER" --project="$P" >/dev/null 2>&1 \
   || gcloud iam service-accounts create msg-signer --project="$P" --display-name="MSG Golf sign-in for the Wednesday Scramble" >/dev/null \
   || die "Could not make the msg-signer account."
@@ -73,7 +106,7 @@ for M in $MSG_PROJECTS; do
   done
 done
 
-echo "== 3. GHIN bot sign-in (GitHub, no key file) =="
+echo "== 5. GHIN bot sign-in (GitHub, no key file) =="
 LN=$(gcloud projects describe "$LIVE" --format='value(projectNumber)')
 gcloud iam workload-identity-pools describe github --location=global --project="$LIVE" >/dev/null 2>&1 \
   || gcloud iam workload-identity-pools create github --location=global --project="$LIVE" --display-name="GitHub" >/dev/null 2>&1
@@ -91,7 +124,7 @@ gcloud iam service-accounts add-iam-policy-binding "$SIGNER" --project="$P" \
   --member="serviceAccount:$BOT" --role=roles/iam.serviceAccountTokenCreator --condition=None --quiet >/dev/null 2>&1 \
   && ok "the GHIN bot may sign in to $P" || warn "could not let the GHIN bot sign in to $P"
 
-echo "== 4. Members-only database rules =="
+echo "== 6. Members-only database rules =="
 rm -rf "$HOME/golf-w" && git clone -q --depth 1 "https://github.com/$REPO" "$HOME/golf-w" || die "Could not download the rules."
 RULES="$HOME/golf-w/tools/wns-firestore.rules"
 CUR=$(api "https://firebaserules.googleapis.com/v1/projects/$P/releases/cloud.firestore" | python3 -c 'import sys,json; print(json.load(sys.stdin).get("rulesetName",""))' 2>/dev/null)
