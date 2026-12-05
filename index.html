@@ -7,7 +7,6 @@
 <title>Money Shots Golf — Wednesday Night Scramble</title>
 <meta name="description" content="Join the Money Shots Golf Wednesday Night Scramble at Margaritaville Lake Resort on Lake Conroe. Every Wednesday March–October. $10/week. All skill levels welcome.">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -205,7 +204,7 @@ footer{background:var(--dark);padding:56px 24px 32px;border-top:1px solid rgba(2
     <a href="#how-it-works">How It Works</a>
     <a href="#fees">Fees</a>
     <a href="#location">Location</a>
-    <a href="#join" class="nav-cta">Join the League</a>
+    <a href="https://msg-golf.com/#/wednesday" class="nav-cta">Join the League</a>
   </div>
 </nav>
 
@@ -219,12 +218,12 @@ footer{background:var(--dark);padding:56px 24px 32px;border-top:1px solid rgba(2
     <h1 class="hero-title">Wednesday Night<br>Scramble</h1>
     <p class="hero-sub">Competitive golf, great company, and real money on the line — every Wednesday night March through October.</p>
     <div class="hero-btns">
-      <a href="#join" class="btn-primary">Join the League</a>
+      <a href="https://msg-golf.com/#/wednesday" class="btn-primary">Join the League</a>
       <a href="#how-it-works" class="btn-secondary">How It Works</a>
       <a href="app.html" class="btn-secondary" style="border-color:var(--gold);color:var(--gold)">⛳ Members Enter App</a>
       <!-- Weekend Games, More Games, Maritime and KC vs CH buttons removed Dec 4, 2026 (pages and data kept, just not linked). Weekend games now run in the MSG App. -->
     </div>
-    <p class="hero-contact" style="margin-top:22px;font-size:15px;color:rgba(255,255,255,.85);line-height:1.6">For any questions or information, please contact <a href="mailto:info@msg-golf.com" style="color:var(--gold);text-decoration:none;font-weight:600">info@MSG-Golf.com</a> or <a href="tel:+18323708557" style="color:var(--gold);text-decoration:none;font-weight:600;white-space:nowrap">832-370-8557</a></p>
+    <p class="hero-contact" style="margin-top:22px;font-size:15px;color:rgba(255,255,255,.85);line-height:1.6">For any questions or information, please contact <a href="mailto:info@msg-golf.com" style="color:var(--gold);text-decoration:none;font-weight:600">info@msg-golf.com</a> or <a href="tel:+18323708557" style="color:var(--gold);text-decoration:none;font-weight:600;white-space:nowrap">832-370-8557</a></p>
   </div>
   <div class="hero-scroll">Scroll</div>
 </section>
@@ -473,83 +472,23 @@ footer{background:var(--dark);padding:56px 24px 32px;border-top:1px solid rgba(2
     <h2 class="section-title">Ready to Play?<br>Let's Get You In.</h2>
     <div class="reg-wrap">
       <div class="reg-info">
-        <p>Fill out the registration form and we'll reach out within 24–48 hours to confirm your GHIN, answer any questions, and get you set up on the roster.</p>
-        <p>Once approved, you'll be added to the official player roster on the app at <strong>mvwns.com</strong>. From there, just show up on Wednesday nights, tap your name to check in, and play.</p>
+        <p>Sign up on our league page and we'll reach out within 24–48 hours to confirm your GHIN, answer any questions, and get you set up on the roster.</p>
+        <p>Once approved, you're on the official player roster in the app at <strong>mvwns.com</strong>. Sign in there with a text code to your mobile, tap your name to sign up each week, and play.</p>
         <p>Season runs <strong>March through October</strong> — you can join mid-season, though the $100 registration and optional $40 points fee still apply.</p>
         <div class="highlight">
-          <strong>📋 What happens after you submit:</strong><br>
+          <strong>📋 What happens after you sign up:</strong><br>
           1. We verify your GHIN at ghin.com<br>
           2. We contact you at your email or phone<br>
-          3. You're added to the roster on mvwns.com<br>
+          3. You're added to the roster and can sign in on mvwns.com<br>
           4. Show up Wednesday — you're in the game!
         </div>
       </div>
       <div class="reg-form">
-        <div class="form-title">Registration Form</div>
-        <div class="form-sub">All fields required. GHIN will be verified before approval.</div>
-        <form id="reg-form" onsubmit="submitRegistration(event)">
-          <div class="form-row">
-            <div class="form-group">
-              <label>First Name</label>
-              <input type="text" name="first_name" placeholder="David" required>
-            </div>
-            <div class="form-group">
-              <label>Last Name</label>
-              <input type="text" name="last_name" placeholder="Smith" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Email Address</label>
-            <input type="email" name="email" placeholder="you@email.com" required>
-          </div>
-          <div class="form-group">
-            <label>Phone Number</label>
-            <input type="tel" name="phone" placeholder="(832) 555-0000" required>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>USGA GHIN Number</label>
-              <input type="text" name="ghin" placeholder="12345678" required>
-            </div>
-            <div class="form-group">
-              <label>Handicap Index</label>
-              <input type="text" name="handicap" placeholder="e.g. 14.2" required>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Points Game ($40 add-on)?</label>
-            <select name="points_game">
-              <option value="Yes — include me in the points game">Yes — include me in the points game (+$40)</option>
-              <option value="No — weekly play only">No — weekly play only</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>How did you hear about us?</label>
-            <select name="referral">
-              <option value="">Select one...</option>
-              <option>Friend or playing partner</option>
-              <option>Margaritaville Lake Resort</option>
-              <option>Social media</option>
-              <option>Google search</option>
-              <option>Money Shots Golf attraction</option>
-              <option>Other</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Anything else you'd like us to know?</label>
-            <textarea name="notes" placeholder="Optional — questions, comments, special requests..."></textarea>
-          </div>
-          <div class="form-check">
-            <input type="checkbox" id="ghin-cert" required>
-            <label for="ghin-cert">I certify that my GHIN number is valid and current. I understand my registration will not be approved without a verified USGA handicap.</label>
-          </div>
-          <div class="form-check">
-            <input type="checkbox" id="terms" required>
-            <label for="terms">I agree to the <a href="#">league rules and code of conduct</a> and confirm I am 18 years or older.</label>
-          </div>
-          <button type="submit" class="btn-submit" id="submit-btn">Submit Registration</button>
-          <div id="form-msg"></div>
-        </form>
+        <div class="form-title">Sign Up for 2027</div>
+        <div class="form-sub">Takes about two minutes. GHIN is verified before approval.</div>
+        <p style="margin:14px 0 18px;line-height:1.6">Sign-ups are taken on our league page at <strong>msg-golf.com</strong>. Once you're approved, the mobile number you sign up with is your login for the Scramble app here on mvwns.com: we text you a code, no password.</p>
+        <a href="https://msg-golf.com/#/wednesday" class="btn-primary" style="display:block;text-align:center">Sign Up for the League →</a>
+        <p style="margin-top:14px;font-size:13px;color:#666">Questions? Email <a href="mailto:info@msg-golf.com">info@msg-golf.com</a> or call/text <a href="tel:+18323708557">832-370-8557</a>.</p>
       </div>
     </div>
   </div>
@@ -570,14 +509,14 @@ footer{background:var(--dark);padding:56px 24px 32px;border-top:1px solid rgba(2
           <li><a href="#how-it-works">How It Works</a></li>
           <li><a href="#fees">Fees & Pricing</a></li>
           <li><a href="#location">Location</a></li>
-          <li><a href="#join">Join the League</a></li>
+          <li><a href="https://msg-golf.com/#/wednesday">Join the League</a></li>
           <li><a href="app.html">Member App →</a></li>
         </ul>
       </div>
       <div class="footer-col">
         <h4>Contact Us</h4>
         <ul>
-          <li>📧 <a href="mailto:info@moneyshotsgolf.com">info@moneyshotsgolf.com</a></li>
+          <li>📧 <a href="mailto:info@msg-golf.com">info@msg-golf.com</a></li>
           <li>📞 <a href="tel:8323708557">(832) 370-8557</a></li>
           <li>📍 600 Margaritaville Pkwy<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Montgomery, TX 77356</li>
           <li style="margin-top:8px">⏰ Every Wednesday<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;March – October<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Arrive 5PM · Tee off 5:30PM</li>
@@ -592,76 +531,8 @@ footer{background:var(--dark);padding:56px 24px 32px;border-top:1px solid rgba(2
 </footer>
 
 <script>
-// ── EmailJS Setup ─────────────────────────────────────────────────────────────
-// TO ACTIVATE EMAIL:
-// 1. Go to emailjs.com and create a free account
-// 2. Create a service (Gmail works great) and note your Service ID
-// 3. Create an email template and note your Template ID
-// 4. Get your Public Key from Account > API Keys
-// 5. Replace the placeholders below with your real IDs
-
-const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // ← replace
-const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // ← replace
-const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // ← replace
-
-emailjs.init(EMAILJS_PUBLIC_KEY);
-
-async function submitRegistration(e) {
-  e.preventDefault();
-  const btn = document.getElementById('submit-btn');
-  const msg = document.getElementById('form-msg');
-  const form = document.getElementById('reg-form');
-
-  btn.disabled = true;
-  btn.textContent = 'Submitting...';
-  msg.style.display = 'none';
-
-  const data = new FormData(form);
-  const params = {
-    first_name:   data.get('first_name'),
-    last_name:    data.get('last_name'),
-    email:        data.get('email'),
-    phone:        data.get('phone'),
-    ghin:         data.get('ghin'),
-    handicap:     data.get('handicap'),
-    points_game:  data.get('points_game'),
-    referral:     data.get('referral') || 'Not specified',
-    notes:        data.get('notes') || 'None',
-    to_email:     'info@moneyshotsgolf.com'
-  };
-
-  // Check if EmailJS is configured
-  if (EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY') {
-    // Demo mode — show success without sending email
-    setTimeout(() => {
-      form.reset();
-      msg.style.display = 'block';
-      msg.className = 'success';
-      msg.textContent = '✅ Registration received! We\'ll be in touch within 24–48 hours to verify your GHIN and get you set up.';
-      btn.disabled = false;
-      btn.textContent = 'Submit Registration';
-      btn.style.background = '#2d6a4f';
-    }, 1000);
-    return;
-  }
-
-  try {
-    await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, params);
-    form.reset();
-    msg.style.display = 'block';
-    msg.className = 'success';
-    msg.textContent = '✅ Registration received! We\'ll be in touch within 24–48 hours to verify your GHIN and get you set up.';
-    btn.textContent = 'Submitted ✓';
-    btn.style.background = '#2d6a4f';
-  } catch(err) {
-    msg.style.display = 'block';
-    msg.className = 'error';
-    msg.textContent = '❌ Something went wrong. Please email us directly at info@moneyshotsgolf.com';
-    btn.disabled = false;
-    btn.textContent = 'Submit Registration';
-    console.error('EmailJS error:', err);
-  }
-}
+// Registration (Dec 5, 2026): sign-ups are taken on msg-golf.com/#/wednesday, where they are saved for
+// the owners to approve. The old form here (EmailJS, never set up) is gone.
 
 // Smooth nav highlight on scroll
 const sections = document.querySelectorAll('section[id]');
