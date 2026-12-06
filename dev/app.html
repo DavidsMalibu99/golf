@@ -2421,6 +2421,7 @@ function subscribeRound() {
     if (roundState.active) applyNine(d.nine);
     showRoundUI();
     updateRoundAdminUI();
+    if (window.mvRefresh) mvRefresh();
   });
 
   // Listener 2: team scores — only changed docs are pushed, not the whole set
@@ -2438,6 +2439,7 @@ function subscribeRound() {
       changedLabel = d.label;
     });
     if (!changedLabel) return; // nothing meaningfully new — skip re-render
+    if (window.mvRefresh) mvRefresh(); // member view (member-view.js)
     // If scorecard tab is active, refresh live board
     const scPage = document.getElementById('page-scorecard');
     if (scPage && scPage.classList.contains('active')) {
@@ -3754,6 +3756,7 @@ init().then(() => {
       state.teamNames = Array.isArray(d.teamNames) ? d.teamNames : null;
       state.teamsWeek = d.teamsWeek || null;
       renderPlayers();
+      if (window.mvRefresh) mvRefresh();
     }
   });
   db.collection('wns2').doc('state').onSnapshot(doc => {
@@ -3792,9 +3795,12 @@ init().then(() => {
       });
     });
     recalcAll();
+    if (window.mvRefresh) mvRefresh();
   });
   // Real-time listener — syncs live scores across all devices
   subscribeRound();
+  window._wnsLoaded = true;
+  if (window.mvRefresh) mvRefresh();
 });
 </script>
 
@@ -3990,5 +3996,6 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
+<script src="member-view.js?v=20261205"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
