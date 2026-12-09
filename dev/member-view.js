@@ -172,7 +172,7 @@
     var h = '<div class="mv-head"><span>' + (partner.length ? 'YOUR PARTNER' : 'YOU’RE PLAYING SOLO') + '</span></div>';
     if (partner.length) {
       var p = partner[0];
-      h += '<div class="mv-who"><div class="mv-av">' + (window.MSGPhotos ? MSGPhotos.avatar(p, 56) : esc(initials(p))) + '</div><div><b>' + esc(p) + '</b><span>HCP ' + esc(getHcp(p)) + (hcTeeOf(p, 'wed') ? ' · ' + esc(hcTeeName(hcTeeOf(p, 'wed'))) + ' tees' : '') + '</span></div></div>';
+      h += '<div class="mv-who"><div class="mv-av">' + (window.MSGPhotos ? MSGPhotos.avatar(p, 56) : esc(initials(p))) + '</div><div><b>' + esc(p) + '</b><span>HCP ' + esc(getHcp(p)) + (hcTeeOf(p, 'wed') && typeof hcTeeChip === 'function' ? ' ' + hcTeeChip(hcTeeOf(p, 'wed')) : '') + '</span></div></div>';
     }
     h += '<div class="mv-grid3">' + stat(s ? holeNo(s) : '–', 'start hole') + stat(teamHcp(pair), 'team HCP') + stat('5:30', 'tee off') + '</div>';
     if (!s) h += '<div class="mv-note">Starting holes aren’t assigned yet.</div>';
@@ -270,7 +270,7 @@
       var names = playingNames().sort(function (a, b) { return a.localeCompare(b); });
       html += '<div class="mv-sec">SIGNED UP · ' + names.length + '</div>';
       html += names.length ? '<div class="mv-list">' + names.map(function (n) {
-        return '<div class="mv-item' + (n === name ? ' me' : '') + '"><div class="n"><b>' + esc(n) + '</b></div><div class="hc">HCP ' + esc(getHcp(n)) + '</div></div>';
+        return '<div class="mv-item' + (n === name ? ' me' : '') + '"><div class="n"><b>' + esc(n) + '</b></div><div class="hc">HCP ' + esc(getHcp(n)) + (typeof hcTeeChip === 'function' && typeof hcHasIndex === 'function' && hcHasIndex(n) ? hcTeeChip(hcTeeOf(n, 'wed')) : '') + '</div></div>';
       }).join('') + '</div>' : '<div class="mv-empty">Nobody has signed up yet. Be the first on My Wednesday.</div>';
       html += '<div class="mv-note light">Teams are posted here by 4:00 PM Wednesday.</div>';
     }
