@@ -560,10 +560,35 @@ function hcSetTee(dbRef, name, which, teeId) {
 function hcTeeSelect(name, which, onchangeJs, disabled) {
   if (!hcHasIndex(name)) return '';
   const cur = hcTeeOf(name, which);
-  return `<select class="hc-tee" onclick="event.stopPropagation()" onchange="${onchangeJs}" ${disabled ? 'disabled' : ''} aria-label="Tee for ${name.replace(/"/g, '&quot;')}">` +
+  return `<select class="hc-tee" style="${hcTeeCss(cur)}" onclick="event.stopPropagation()" onchange="hcPaintTee(this);${onchangeJs}" ${disabled ? 'disabled' : ''} aria-label="Tee for ${name.replace(/"/g, '&quot;')}">` +
     Object.keys(hcData.tees).map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${hcData.tees[id].name}</option>`).join('') + `</select>`;
 }
 function hcTeeName(id) { return (hcData.tees[id] || {}).name || ''; }
+// Tee colors (Dec 9, 2026): each tee shows in its own color so a player on the wrong tee stands
+// out before the round. Picked by the tee's name; any tee we don't know shows grey.
+const HC_TEE_COLORS = {
+  gold:   ['#e3b72f', '#1b1b1b', '#b8901a'], yellow: ['#f2d230', '#1b1b1b', '#c4a614'],
+  silver: ['#c9ced4', '#1b1b1b', '#9aa1a9'], white:  ['#ffffff', '#1b1b1b', '#9aa1a9'],
+  blue:   ['#1f5fbf', '#ffffff', '#16458a'], black:  ['#1b1b1b', '#ffffff', '#000000'],
+  red:    ['#c62828', '#ffffff', '#8e1c1c'], green:  ['#2e7d32', '#ffffff', '#1f5a23'],
+  combo:  ['#7b6fb0', '#ffffff', '#5a4f8a']
+};
+function hcTeeColors(id) {
+  const n = (hcTeeName(id) || String(id || '')).toLowerCase();
+  const k = /combo|\//.test(n) ? 'combo' : Object.keys(HC_TEE_COLORS).find(c => n.split(/[^a-z]+/).includes(c));
+  return HC_TEE_COLORS[k] || ['#e6e8ea', '#1b1b1b', '#b0b6bc'];
+}
+function hcTeeCss(id) {
+  const c = hcTeeColors(id);
+  return `background:${c[0]};color:${c[1]};border:1px solid ${c[2]};font-weight:700`;
+}
+// Recolor a tee picker right after a new tee is picked
+function hcPaintTee(sel) { if (sel) sel.style.cssText += ';' + hcTeeCss(sel.value); }
+// A small colored tee chip to show next to a name (no picker)
+function hcTeeChip(id) {
+  if (!id || !hcTeeName(id)) return '';
+  return `<span class="hc-chip" style="${hcTeeCss(id)};display:inline-block;font-size:10px;line-height:1.3;padding:0 6px;border-radius:8px;margin-left:4px;vertical-align:1px">${hcTeeName(id)}</span>`;
+}
 function hcInit(dbRef, onChange) {
   if (onChange) _hcListeners.push(onChange);
   dbRef.collection('wns2').doc('handicaps').onSnapshot(doc => {
@@ -624,9 +649,9 @@ function openHcEditor(focusName) {
       ${names.map(n => { const p = hcData.players[n] || {}; const safe = n.replace(/"/g, '&quot;');
         return `<tr data-name="${safe}"${n === focusName ? ' style="background:#fff8e1"' : ''}><td style="${cell}">${n}</td>
         <td style="${cell};text-align:center"><input value="${hcFmtIndex(p.index)}" inputmode="decimal" style="width:56px" data-k="index" oninput="hcPreviewRow(this)"></td>
-        <td style="${cell};text-align:center"><select data-k="wed" onchange="hcPreviewRow(this)">${teeOpts(p.wed)}</select></td>
+        <td style="${cell};text-align:center"><select data-k="wed" style="${p.wed ? hcTeeCss(p.wed) : ''}" onchange="hcPaintTee(this);hcPreviewRow(this)">${teeOpts(p.wed)}</select></td>
         <td style="${cell};text-align:center" data-out="wed"></td>
-        <td style="${cell};text-align:center"><select data-k="wkd" onchange="hcPreviewRow(this)">${teeOpts(p.wkd)}</select></td>
+        <td style="${cell};text-align:center"><select data-k="wkd" style="${p.wkd ? hcTeeCss(p.wkd) : ''}" onchange="hcPaintTee(this);hcPreviewRow(this)">${teeOpts(p.wkd)}</select></td>
         <td style="${cell};text-align:center" data-out="wkd"></td></tr>`; }).join('')}
     </table>
     <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
