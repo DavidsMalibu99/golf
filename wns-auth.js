@@ -62,7 +62,7 @@
           docs.forEach(function (d) {
             if (!d) return;
             WNS.member = true;
-            if (d.owner === true) WNS.owner = true;
+            if (d.owner === true) { WNS.owner = true; try { if (window.msgCount) window.msgCount.off(); } catch (e) {} } // owners aren't counted in Admin → Visitors
             if (d.name && !WNS.name) WNS.name = d.name;
           });
           if (!WNS.name) WNS.name = u.displayName || u.phoneNumber || u.email || '';

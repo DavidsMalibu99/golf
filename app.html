@@ -844,7 +844,7 @@ function toggleAdmin() {
         alert('Incorrect PIN.');
         return;
       }
-      _adminUnlocked = true;
+      _adminUnlocked = true; try { if (window.msgCount) window.msgCount.off(); } catch (e) {} // admins aren't counted in Admin → Visitors
     }
     state.adminVisible = true;
     document.getElementById('admin-section').style.display = '';
@@ -3903,5 +3903,6 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
+<script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
 </html>
