@@ -3071,7 +3071,12 @@ function getGeneratedTeamLabels() {
 }
 
 function fullNameFromLastName(ln) {
-  const found = APP_DATA.roster.find(p => p.name.split(' ').pop() === ln);
+  // Two players can share a last name (Tyler and Ronnie Dartez, Jerrod and Dale Dugas): prefer whoever
+  // is playing this week, then whoever is in this week's pairings, then the roster (fix Dec 10, 2026).
+  const wk = (typeof roundState !== 'undefined' && roundState.weekNum) || state.weekNum;
+  const paired = [].concat(...(APP_DATA.pairingHistory[wk] || APP_DATA.pairingHistory[String(wk)] || []));
+  const same = APP_DATA.roster.filter(p => p.name.split(' ').pop() === ln);
+  const found = same.find(p => state.playing[p.name]) || same.find(p => paired.includes(p.name)) || same[0];
   return found ? found.name : ln;
 }
 
@@ -4097,6 +4102,36 @@ body.cm:not(.mv-on) .cm-new{display:inline}
 body.cm:not(.mv-on) .cm-old{display:none}
 body.cm:not(.mv-on) .res-place-label{background:#13241b!important;color:#e3c46c!important}
 body.cm:not(.mv-on) .cm-zero{display:none}
+body.cm:not(.mv-on) .hole-row,body.cm:not(.mv-on) .lock-row,body.cm:not(.mv-on) .same-hole-row{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) .hole-row.drag-over{background:#1f3a2a;border-color:#c9a84c}
+body.cm:not(.mv-on) .hole-num{background:#c9a84c;color:#0f1d16}
+body.cm:not(.mv-on) .hole-team-badge{background:#1f3a2a;border-color:#3a5446;color:#f4efe2;font-size:13px;padding:6px 10px}
+body.cm:not(.mv-on) .hole-team-badge.overflow{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body.cm:not(.mv-on) .badge.warn,body.cm:not(.mv-on) [style*="background:#fff3cd"]{background:#3a2f12!important;color:#e3c46c!important}
+body.cm:not(.mv-on) .sc-live-row{background:#13241b;border-color:#23392d;color:#f4efe2}
+body.cm:not(.mv-on) .sc-live-row.leader{background:#1f3a2a;border-color:#c9a84c}
+body.cm:not(.mv-on) .sc-score-chip{background:#1f3a2a;border-color:#3a5446;color:#7fd49a}
+body.cm:not(.mv-on) .sc-score-chip.over{background:#3a1f1c;border-color:#8a2a22;color:#f0a49a}
+body.cm:not(.mv-on) .sc-score-chip.even{background:#1a2c22;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) .grp-pick,body.cm:not(.mv-on) .sc-hole-cell,body.cm:not(.mv-on) .sc-hole-cell.at-par{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) .sc-hole-cell.under-par{background:#1f3a2a;border-color:#7fd49a}
+body.cm:not(.mv-on) .sc-hole-cell.over-par{background:#3a1f1c;border-color:#8a2a22}
+body.cm:not(.mv-on) .grp-strip button,body.cm:not(.mv-on) .grp-nav button{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) .grp-strip button.part{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body.cm:not(.mv-on) .grp-beta,body.cm:not(.mv-on) .grp-post.saved,body.cm:not(.mv-on) .post-btn.posted-state{background:#1f3a2a;color:#f4efe2;border-color:#3a5446}
+body.cm:not(.mv-on) .grp-pick .gp-name{color:#e3c46c}body.cm:not(.mv-on) .grp-pick .gp-teams{color:#f4efe2}body.cm:not(.mv-on) .grp-pick .gp-prog{color:#b9b29d}body.cm:not(.mv-on) .grp-pick:hover{border-color:#c9a84c}
+body.cm:not(.mv-on) .grp-bar .gb-name{color:#e3c46c}body.cm:not(.mv-on) .grp-ctrl .gv{color:#f4efe2}body.cm:not(.mv-on) .grp-ctrl .gv.under{color:#7fd49a;background:#1f3a2a}body.cm:not(.mv-on) .grp-ctrl .gv.over{color:#f0a49a;background:#3a1f1c}body.cm:not(.mv-on) .grp-strip button.done{background:#1f3a2a;border-color:#7fd49a;color:#7fd49a}
+body.cm:not(.mv-on) .gh-yds{background:#1f3a2a;color:#e3c46c}
+body.cm:not(.mv-on) .grp-ctrl button.minus,body.cm:not(.mv-on) .sc-hole-cell .hctrl button.minus{background:#3a1f1c;color:#f0a49a}
+body.cm:not(.mv-on) .grp-ctrl button.plus,body.cm:not(.mv-on) .sc-hole-cell .hctrl button.plus{background:#1f3a2a;color:#7fd49a}
+body.cm:not(.mv-on) .play-better td,body.cm:not(.mv-on) .play-better-live{background:#3a2f12!important;color:#e3c46c}
+body.cm:not(.mv-on) .res-player-btn.sel-1{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body.cm:not(.mv-on) .res-player-btn.sel-2{background:#2a3330;border-color:#b9b29d;color:#f4efe2}
+body.cm:not(.mv-on) .res-player-btn.sel-3{background:#3a2a1f;border-color:#e0a37c;color:#e0a37c}
+body.cm:not(.mv-on) .toggle{background:#23392d;color:#b9b29d}
+body.cm:not(.mv-on) .hc-tee{background:#0f1d16;color:#f4efe2;border-color:#3a5446}
+body.cm:not(.mv-on) .hc-tee:disabled{background:#13241b;color:#f4efe2}
+body.cm:not(.mv-on) .mode-banner.rsvp,body.cm:not(.mv-on) .mode-banner.live{background:#1a2c22;border-color:#c9a84c}
 @media (max-width:600px){body.cm:not(.mv-on) header .hdr-top{display:none}body.cm:not(.mv-on) header h1{font-size:15px}body.cm:not(.mv-on) header .sub{display:none}}
 body.cm:not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
 </style>
