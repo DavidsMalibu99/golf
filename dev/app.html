@@ -3911,9 +3911,9 @@ init().then(() => {
     if (h !== base && !shown) {
       shown = true;
       const bar = document.createElement('div');
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:3000;background:#1b4332;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.3);font:600 14px -apple-system,system-ui,sans-serif';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;max-width:560px;margin:0 auto;cursor:pointer;z-index:3000;background:#1b4332;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.3);font:600 14px -apple-system,system-ui,sans-serif';
       bar.innerHTML = '<span>A new version of the app is ready.</span><button style="background:#fff;color:#1b4332;border:0;border-radius:8px;padding:8px 14px;font-weight:700">Update</button>';
-      bar.querySelector('button').onclick = () => location.reload();
+      bar.onclick = () => location.reload();
       document.body.appendChild(bar);
     }
   }).catch(() => {});
