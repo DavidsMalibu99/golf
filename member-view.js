@@ -357,10 +357,27 @@
   }
 
   // ---------- actions ----------
-  window.mvTab = function (t) { tab = t; store.set('wns-mv-tab', t); openTeam = null; render(); var b = document.querySelector('#mv .mv-body'); if (b) b.scrollTop = 0; };
+  // During a round (David, Dec 10, 2026): opening the app, or tapping My Wednesday, goes straight to the
+  // live leaderboard with his group's scoring below it. "Back to My Wednesday" from there shows the card.
+  function inRoundNow() {
+    var name = me(), label = name ? myLabel(name) : null;
+    if (!roundState.active || !label) return false;
+    var t = liveTeams().find(function (x) { return x.label === label; });
+    return !t || t.holesPlayed < 9;
+  }
+  var jumped = false;
+  function jumpToRound() {
+    if (!ready || !document.body.classList.contains('mv-on') || !inRoundNow()) return;
+    if (jumped && tab !== 'home') return; // after the first open, only from My Wednesday
+    jumped = true; tab = 'home'; store.set('wns-mv-tab', 'home'); mvScores();
+  }
+  window.mvTab = function (t) {
+    if (t === 'home' && tab === 'home' && inRoundNow()) { mvScores(); return; }
+    if (t === 'home' && inRoundNow()) { tab = t; store.set('wns-mv-tab', t); mvScores(); return; }
+    tab = t; store.set('wns-mv-tab', t); openTeam = null; render(); var b = document.querySelector('#mv .mv-body'); if (b) b.scrollTop = 0; };
   window.mvOpen = function (label) { openTeam = openTeam === label ? null : label; render(); };
   // View as… lasts for this visit only (David, Dec 10, 2026): every new open starts as you.
-  window.mvAs = function (n) { viewAs = n || null; render(); };
+  window.mvAs = function (n) { viewAs = n || null; jumped = false; render(); jumpToRound(); };
   window.mvSignup = function (op) {
     var name = me();
     if (!name) return;
@@ -381,15 +398,32 @@
     }
     mvShow(false, true);
     document.body.classList.add('cmlook');
+    roundNav();
     var btn = Array.prototype.find.call(document.querySelectorAll('nav button:not(.cm-hide)'), function (b) { return /Live Scorecard|Round/.test(b.textContent); });
     showPage('scorecard', btn);
     if (typeof renderGroupEntry === 'function') renderGroupEntry();
     window.scrollTo(0, 0);
   };
+  // During a round a player's My Wednesday IS the scoring screen (David, Dec 10, 2026): the member tab bar
+  // sits under it (not a Back bar), so he can still go to Live, This Week, Season and Rules.
+  function roundNav() {
+    var nav = document.getElementById('mv-roundnav');
+    if (!nav) { nav = document.createElement('nav'); nav.id = 'mv-roundnav'; nav.className = 'mv-nav'; nav.setAttribute('aria-label', 'Main'); document.body.appendChild(nav); }
+    var tabs = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];
+    nav.innerHTML = tabs.map(function (t) {
+      return '<button type="button" class="' + (t[0] === 'home' ? 'on' : '') + '" onclick="' + (t[0] === 'home' ? 'window.scrollTo(0,0)' : 'mvShow(true);mvTab(\'' + t[0] + '\')') + '">' + svg(t[1]) + '<span>' + t[2] + '</span></button>';
+    }).join('');
+    nav.style.display = ''; document.body.classList.add('mv-round');
+    // A Commissioner testing the member view sees exactly what a player sees (his Commissioner screen comes back when he leaves)
+    if (document.body.classList.contains('cm')) { document.body.classList.remove('cm'); document.body.dataset.hadCm = '1'; }
+    var back = document.getElementById('mv-back'); if (back) back.style.display = 'none';
+  }
   // Show or hide the member view. Admins' choice is remembered on that phone.
   window.mvShow = function (on, forScores) {
+    if (document.body.dataset.hadCm) { document.body.classList.add('cm'); delete document.body.dataset.hadCm; }
     document.body.classList.toggle('mv-on', !!on);
-    if (on) document.body.classList.remove('cmlook');
+    if (on || !forScores) document.body.classList.remove('mv-round');
+    if (on) { document.body.classList.remove('cmlook'); var rn = document.getElementById('mv-roundnav'); if (rn) rn.style.display = 'none'; }
     document.body.classList.toggle('mv-member', !isOwner());
     if (isOwner()) store.set('wns-mv', on ? '1' : '0');
     var back = document.getElementById('mv-back');
@@ -397,12 +431,15 @@
     if (on) render();
     window.scrollTo(0, 0);
   };
-  window.mvRefresh = function () { ready = true; render(); };
+  window.mvRefresh = function () { ready = true; render(); jumpToRound(); };
 
   // ---------- setup ----------
   var css = '' +
     '.mv-team{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 4px}' +
     '.mv-group{font-size:14px;line-height:1.4;color:#5b5a4e;margin-bottom:8px}.mv-group b{color:#1c2b22}' +
+    '#mv-roundnav{position:fixed;left:0;right:0;bottom:0;top:auto!important;height:auto!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c;z-index:2700;font-family:Inter,-apple-system,system-ui,sans-serif}' +
+    '#mv-roundnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#a9a593;font-weight:600;font-size:11px;font-family:inherit;min-height:48px;cursor:pointer}body>nav#mv-roundnav button:first-child{display:flex}#mv-roundnav button.on{color:#e3c46c;font-weight:800}' +
+    'body.cmlook.mv-round{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.cmlook.mv-round .msgv-btn,body.cmlook.mv-round .msgfb-fab{bottom:calc(92px + env(safe-area-inset-bottom))!important}body:not(.mv-round) #mv-roundnav{display:none!important}body.mv-round #mv-open{display:none!important}' +
     '.mv-classic{display:block;margin:14px auto 4px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #c9a84c;background:transparent;color:#e3c46c;font:600 14px inherit;cursor:pointer}' +
     'body.mv-on{overflow:hidden;background:#0f1d16}' +
     'body.mv-on>*:not(#mv):not(#wns-gate):not(script):not(style){display:none!important}' +
@@ -487,7 +524,7 @@
     if (hdr) {
       var b = document.createElement('button');
       b.id = 'mv-open'; b.type = 'button'; b.textContent = '📱 Member view'; b.style.display = 'none';
-      b.onclick = function () { mvShow(true); };
+      b.onclick = function () { mvShow(true); if (tab === 'home' && inRoundNow()) mvScores(); };
       hdr.appendChild(b);
     }
   }
@@ -499,6 +536,7 @@
     if (open) open.style.display = owner ? '' : 'none';
     var want = /[?&]member=1/.test(location.search) || !owner || store.get('wns-mv') === '1';
     mvShow(want);
+    jumpToRound();
   }
 
   setup();

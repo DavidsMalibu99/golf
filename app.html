@@ -3893,9 +3893,9 @@ init().then(() => {
     if (h !== base && !shown) {
       shown = true;
       const bar = document.createElement('div');
-      bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:14px;z-index:3000;background:#1b4332;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.3);font:600 14px -apple-system,system-ui,sans-serif';
+      bar.style.cssText = 'position:fixed;left:12px;right:12px;top:12px;max-width:560px;margin:0 auto;cursor:pointer;z-index:3000;background:#1b4332;color:#fff;border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 16px rgba(0,0,0,.3);font:600 14px -apple-system,system-ui,sans-serif';
       bar.innerHTML = '<span>A new version of the app is ready.</span><button style="background:#fff;color:#1b4332;border:0;border-radius:8px;padding:8px 14px;font-weight:700">Update</button>';
-      bar.querySelector('button').onclick = () => location.reload();
+      bar.onclick = () => location.reload();
       document.body.appendChild(bar);
     }
   }).catch(() => {});
@@ -4137,7 +4137,7 @@ body:is(.cm,.cmlook):not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;marg
 /* A player's Enter our scores screen (body.cmlook, not Commissioner): same look, none of the Commissioner parts */
 body.cmlook:not(.cm) .cm-only{display:none!important}
 body.cmlook:not(.cm) .cm-new{display:none}
-body.cmlook:not(.cm) nav{display:none}
+body.cmlook:not(.cm) nav:not(#mv-roundnav){display:none}
 body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 </style>
 <div id="page-cteams" class="page"></div>
@@ -4152,7 +4152,8 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
   window.cmOn = function () {
     if (done) { if (!state.adminVisible) toggleAdmin(); return; }
     done = true;
-    document.body.classList.add('cm');
+    // a Commissioner on the member view's round screen stays there; his Commissioner look comes back when he leaves it
+    if (document.body.classList.contains('mv-round')) document.body.dataset.hadCm = '1'; else document.body.classList.add('cm');
     // the teams page area order: move the newly made pages next to the others
     var main = $('page-results').parentNode;
     main.insertBefore($('page-cteams'), $('page-results'));
@@ -4227,7 +4228,7 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
-<script src="member-view.js?v=20261210i"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210l"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 <script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
 </html>
