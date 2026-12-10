@@ -15,6 +15,7 @@
   };
   var isOwner = function () { return !!(window.WNSAuth && WNSAuth.owner); };
   var tab = store.get('wns-mv-tab') || 'home';
+  var viewAs = null; store.set('wns-mv-as', null); // clears a pick saved by older versions
   var openTeam = null;
   var ready = false;
 
@@ -26,7 +27,7 @@
   }
   function me() {
     var names = allNames();
-    if (isOwner()) { var as = store.get('wns-mv-as'); if (as && names.indexOf(as) >= 0) return as; }
+    if (isOwner() && viewAs && names.indexOf(viewAs) >= 0) return viewAs;
     var mine = String((window.WNSAuth && WNSAuth.name) || '').trim().toLowerCase();
     for (var i = 0; i < names.length; i++) if (names[i].toLowerCase() === mine) return names[i];
     return null;
@@ -338,7 +339,8 @@
   // ---------- actions ----------
   window.mvTab = function (t) { tab = t; store.set('wns-mv-tab', t); openTeam = null; render(); var b = document.querySelector('#mv .mv-body'); if (b) b.scrollTop = 0; };
   window.mvOpen = function (label) { openTeam = openTeam === label ? null : label; render(); };
-  window.mvAs = function (n) { store.set('wns-mv-as', n || null); render(); };
+  // View as… lasts for this visit only (David, Dec 10, 2026): every new open starts as you.
+  window.mvAs = function (n) { viewAs = n || null; render(); };
   window.mvSignup = function (op) {
     var name = me();
     if (!name) return;
