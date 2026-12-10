@@ -319,7 +319,7 @@
     if (isOwner()) {
       top += '<select class="mv-as" onchange="mvAs(this.value)" aria-label="View as player"><option value="">View as…</option>' +
         allNames().slice().sort().map(function (n) { return '<option' + (n === name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
-        '<button type="button" class="mv-admin" onclick="mvShow(false)">Admin view</button>';
+        '<button type="button" class="mv-admin" onclick="mvShow(false);showPage(\'commish\')">Commissioner</button>';
     }
     top += '<span class="mv-me" title="' + esc(name || '') + '">' + esc(initials(name || (window.WNSAuth && WNSAuth.name) || '?')) + '</span></span></div>';
     var tabs = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];

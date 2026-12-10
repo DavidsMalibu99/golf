@@ -238,19 +238,19 @@ body.yardage-open{overflow:hidden}
   <button onclick="showPage('payout',this)">Weekly Payout</button>
   <button onclick="showPage('history',this)">Pairing History</button>
   <button onclick="showPage('results',this)">📝 Enter Results</button>
+  <button id="commish-tab" onclick="showPage('commish',this)" style="display:none">🏆 Commissioner</button>
 </nav>
 
 <!-- TEAMS -->
 <div id="page-teams" class="page active">
   <div class="admin-panel" id="admin-section">
-    <h3>⚙️ Admin Controls</h3>
+    <h3>🏆 Commissioner</h3>
     <div class="admin-row">
       <label>Week #:</label>
       <input type="number" id="week-num" min="1" max="34" value="1" onchange="onWeekNumInput()">
       <label>Re-Roll #:</label>
       <input type="number" id="reroll-num" min="1" max="99" value="1" oninput="saveAdmin()">
       <button class="btn" onclick="generateTeams()">Generate Teams</button>
-      <button class="btn gray" onclick="toggleAdmin()">Hide Admin</button>
       <button class="btn" onclick="showAddPlayer()" style="background:#2d6a4f">+ Add Player</button>
       <button class="btn" onclick="openHcEditor()" style="background:#1a6b8a">🏌️ Index &amp; Tees</button>
       <button class="btn" onclick="openRosterEditor()" style="background:#7a5c1e">👥 Players</button>
@@ -287,7 +287,6 @@ body.yardage-open{overflow:hidden}
     </div>
     <p style="font-size:11px;color:#7a5c00;margin-top:6px">Tap any HCP badge to edit a player's handicap. Changes save automatically.</p>
   </div>
-  <button id="show-admin-btn" class="btn gray" onclick="toggleAdmin()" style="display:none;margin-bottom:10px;font-size:11px">🔒 Admin</button>
 
   <div id="mode-banner" class="mode-banner rsvp">
     <div id="mode-icon" style="font-size:18px;flex-shrink:0">📋</div>
@@ -837,7 +836,6 @@ async function resetFirebase() {
     document.getElementById('week-num').value = 1;
     document.getElementById('reroll-num').value = 1;
     document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
     renderPlayers();
     renderHistory();
     recalcAll();
@@ -858,21 +856,28 @@ function getHcpPlain(name) {
   return p ? p.hcp : 0;
 }
 
+// Commissioner (Dec 10, 2026; was the 🔒 Admin button on the Roster): its own tab, only for the owners'
+// logins. It opens the Roster page with the commissioner tools on; any other tab puts them away.
 function showPage(id, btn) {
+  btn = btn || [...document.querySelectorAll('nav button')].find(x => (x.getAttribute('onclick') || '').includes("'" + id + "'"));
+  if (id === 'commish' && !isOwnerLogin()) { alert('Commissioner is for David, Karey and Clint.'); return; }
+  if (id === 'commish' && !state.adminVisible) toggleAdmin();
+  else if (id !== 'commish' && state.adminVisible) toggleAdmin();
+  const pageId = id === 'commish' ? 'teams' : id;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
-  btn.classList.add('active');
+  document.getElementById('page-'+pageId).classList.add('active');
+  if (btn) btn.classList.add('active');
   if (id === 'results')   initResultsPage();
   if (id === 'history')   renderHistory();
   if (id === 'scorecard') { showRoundUI(); refreshLiveBoard(); }
 }
 
-// Admin is for David, Karey and Clint: their MSG Golf logins carry wnsOwner (wns-auth.js). No PIN (Dec 4, 2026).
+// Commissioner (was Admin) is for David, Karey and Clint: their MSG Golf logins carry wnsOwner (wns-auth.js). No PIN (Dec 4, 2026).
 const isOwnerLogin = () => !!(window.WNSAuth && WNSAuth.owner);
 document.addEventListener('wns-auth', () => {
-  const b = document.getElementById('show-admin-btn');
-  if (b && !state.adminVisible) b.style.display = isOwnerLogin() ? '' : 'none';
+  const t = document.getElementById('commish-tab');
+  if (t) t.style.display = isOwnerLogin() ? '' : 'none';
 });
 let _adminUnlocked = false;
 
@@ -882,16 +887,14 @@ function toggleAdmin() {
     _adminUnlocked = false;
     state.adminVisible = false;
     document.getElementById('admin-section').style.display = 'none';
-    document.getElementById('show-admin-btn').style.display = '';
     saveState();
     renderPlayers(); // tee pickers lock again
   } else {
     // Showing — only for the owners' logins
-    if (!isOwnerLogin()) { alert('Admin is for David, Karey and Clint.'); return; }
+    if (!isOwnerLogin()) { alert('Commissioner is for David, Karey and Clint.'); return; }
     _adminUnlocked = true;
     state.adminVisible = true;
     document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
     saveState();
     renderPlayers(); // tee pickers unlock
   }
@@ -3732,7 +3735,7 @@ async function init() {
   // Admin always starts hidden on page load; the 🔒 Admin button shows only for the owners' logins
   state.adminVisible = false;
   document.getElementById('admin-section').style.display = 'none';
-  document.getElementById('show-admin-btn').style.display = isOwnerLogin() ? '' : 'none';
+  document.getElementById('commish-tab').style.display = isOwnerLogin() ? '' : 'none';
 
   // Apply HCP overrides from Firebase to roster
   if (state.hcps) {
@@ -3919,14 +3922,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     if(!pg || !pg.classList.contains('active') || _grp.groupHole === null || _grp.curHole === null) return null;
     return getGroupForStart(_grp.groupHole) || null; };
   const scPlayers = l => String(expandTeamLabel(l) || '').replace(/⛳/g,'').replace(/\(solo\)/g,'').split(/\s*(?:\+|&)\s*/).map(x => x.trim()).filter(Boolean);
-  const needAdmin = () => _adminUnlocked ? null : 'Unlock Admin first: say “admin”.';
+  const needAdmin = () => _adminUnlocked ? null : 'Open Commissioner first: say “commissioner”.';
   const has = (said, list) => { const t = ' ' + V.norm(said) + ' '; return list.some(w => t.includes(' ' + V.norm(w) + ' ')); };
   function unlockAdmin(){
-    _adminUnlocked = true; state.adminVisible = true;
-    document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
-    saveState(); renderPlayers();
-    tab('teams'); document.getElementById('admin-section').scrollIntoView({block:'start'});
+    tab('commish'); document.getElementById('admin-section').scrollIntoView({block:'start'});
   }
   const OUT = ['remove','take off','take out','drop','scratch','not playing','is out','are out','out','delete','uncheck'];
   const IN  = ['add','playing','is in','are in','in','check in','sign up','put','rsvp'];
@@ -3948,10 +3947,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
         const list = names().filter(n => state.playing[n]); tab('teams');
         V.say(list.length + ' playing', list.length ? list.join(', ') : 'Nobody yet.'); return 'asked'; } },
     // Admin: "admin" opens it for the owners' logins (no PIN since Dec 4, 2026)
-    { label:'Admin', say:['admin','administrator','open admin','unlock admin','admin mode'], run: () => {
-        if(!isOwnerLogin()) return 'Admin is for David, Karey and Clint.';
-        if(!state.adminVisible) unlockAdmin(); else tab('teams'); } },
-    { label:'Hide admin', say:['hide admin','close admin','lock admin','exit admin'], run: ()=>{ if(state.adminVisible) toggleAdmin(); } },
+    { label:'Commissioner', say:['commissioner','open commissioner','admin','administrator','open admin','unlock admin','admin mode'], run: () => {
+        if(!isOwnerLogin()) return 'Commissioner is for David, Karey and Clint.';
+        unlockAdmin(); } },
+    { label:'Close commissioner', say:['close commissioner','hide commissioner','hide admin','close admin','lock admin','exit admin'], run: ()=>{ if(state.adminVisible) tab('teams'); } },
     { label:'Week', example:'Week 34', re:/\bweek (\d{1,2})\b/, run: m=>{
         const why = needAdmin(); if(why) return why;
         const n = +m[1]; if(n < 1 || n > 34) return 'Weeks go from 1 to 34.';
@@ -4021,6 +4020,6 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
-<script src="member-view.js?v=20261209"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
