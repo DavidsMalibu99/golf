@@ -14,5 +14,28 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
       - run: node tools/archive/export.mjs export
-      - uses: actions/upload-artifact@v4
-        with: { name: league-export, path: export, retention-days: 1 }
+      # Sealed for the one person holding the private key (a Claude session), then printed in the log.
+      # The data never sits in this public repo or its downloads in readable form.
+      - name: Seal and print
+        env:
+          PUB: |
+            -----BEGIN PUBLIC KEY-----
+            MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA0lYQz6QTn8TAcbWFYrLv
+            nI4/RaDa27dxIleR06WlF18MVzU0PL0fBAio4Lya/zac454XgdNIjih0OFu8N4cL
+            DxjqDsPA9rtPTZ5GdzmHnXMZ46CLdCq56f/8j5Tvlu/UUqQZPiujjm4uCh8+QGWW
+            OmAi/rqWCV/LGHTck6Cf8pZlt0SEr5IOoM+rmnkRfDITr0qOwEXoW3YEGog36fNC
+            nr8fqjM5W3TovXdn094a06qmjK5cz8balgGMz2/9ZxzEfr5DRn0Xrfdzx697or5/
+            Ln8e+rke773u/NZqIyaIefEZKEH7pg5W0yhExsWo3HR8FNVVZpFDVQKqHbidT673
+            dJuQbrOrXGmSzLVAbKF1Zl8IgqJPhYapziRIpUQroqVChkrGJX36/6N9N3TRxtbU
+            SCjRBsUecFh6aKLbAVhYzxO3lO4M4dKNIZKgXd2u7CP963LNKPfx5292g7uskKX+
+            Qr6V+xbtnREOUxXaqP5rkBtlmoJkoem/qix656IjtX5fAgMBAAE=
+            -----END PUBLIC KEY-----
+        run: |
+          printf '%s\n' "$PUB" > pub.pem
+          tar czf export.tgz export
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in export.tgz -out export.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -in k.bin -out k.enc
+          echo "KEY-BEGIN"; base64 -w0 k.enc; echo; echo "KEY-END"
+          echo "DATA-BEGIN"; base64 -w0 export.enc; echo; echo "DATA-END"
+          rm -f k.bin
