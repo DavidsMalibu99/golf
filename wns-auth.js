@@ -180,7 +180,7 @@
     var p = document.createElement('div');
     p.id = 'wns-who';
     p.setAttribute('style', 'text-align:center;font:13px/1.6 system-ui,-apple-system,sans-serif;color:#777;padding:14px 8px 90px');
-    p.innerHTML = 'Signed in as <b>' + esc(WNS.name || 'a member') + '</b>' + (WNS.owner ? ' · Admin' : '') +
+    p.innerHTML = 'Signed in as <b>' + esc(WNS.name || 'a member') + '</b>' + (WNS.owner ? ' · Commissioner' : '') +
       ' · <a href="#" id="wns-who-out" style="color:#2d6a4f">Sign out</a>';
     document.body.appendChild(p);
     document.getElementById('wns-who-out').onclick = function (e) { e.preventDefault(); WNS.signOut(); };
