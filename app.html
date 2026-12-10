@@ -295,7 +295,7 @@ body.yardage-open{overflow:hidden}
         <button class="btn" onclick="archiveHoleScores()" style="background:#2d6a4f">💾 Archive Hole Scores</button>
         <span id="round-status-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
       </div>
-      <p style="font-size:11px;color:#666;margin:6px 0 0">Results: Enter Results tab. Who played with whom: Pairing History tab.</p>
+      <p style="font-size:11px;color:#666;margin:6px 0 0"><span class="cm-old">Results: Enter Results tab. Who played with whom: Pairing History tab.</span><span class="cm-new">After the round: End Round, then the Results tab. Who played with whom: the Teams tab.</span></p>
     </div>
 
     <details class="cm-danger">
@@ -374,7 +374,7 @@ body.yardage-open{overflow:hidden}
     <div style="font-size:48px;margin-bottom:12px">⛳</div>
     <div class="card-title" style="justify-content:center">Live Scorecard</div>
     <p style="color:#888;font-size:13px;margin-bottom:6px">The round has not started yet.</p>
-    <p style="color:#888;font-size:13px">Check back once the Admin starts the round.</p>
+    <p style="color:#888;font-size:13px">Check back once the Commissioner starts the round.</p>
   </div>
 
   <!-- Live leaderboard — visible to everyone during round -->
@@ -864,18 +864,25 @@ function getHcpPlain(name) {
 
 // Commissioner (Dec 10, 2026; was the 🔒 Admin button on the Roster): its own tab, only for the owners'
 // logins. It opens the Roster page with the commissioner tools on; any other tab puts them away.
+// Commissioner screen (Dec 10, 2026): for the owners the tabs are Field · Teams · Round · Results · Season
+// (cmOn below). Old tab names still work: they open the tab that now holds that screen.
+const CM_MAP = { commish: 'teams', leaderboard: 'season', yearly: 'season', payout: 'season', history: 'cteams' };
 function showPage(id, btn) {
-  btn = btn || [...document.querySelectorAll('nav button')].find(x => (x.getAttribute('onclick') || '').includes("'" + id + "'"));
+  if (document.body.classList.contains('cm') && CM_MAP[id]) { id = CM_MAP[id]; btn = null; }
+  btn = btn || [...document.querySelectorAll('nav button:not(.cm-hide)')].find(x => (x.getAttribute('onclick') || '').includes("'" + id + "'"));
   if (id === 'commish' && !isOwnerLogin()) { alert('Commissioner is for David, Karey and Clint.'); return; }
-  if (id === 'commish' && !state.adminVisible) toggleAdmin();
-  else if (id !== 'commish' && state.adminVisible) toggleAdmin();
+  if (!document.body.classList.contains('cm')) {
+    if (id === 'commish' && !state.adminVisible) toggleAdmin();
+    else if (id !== 'commish' && state.adminVisible) toggleAdmin();
+  }
   const pageId = id === 'commish' ? 'teams' : id;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
   document.getElementById('page-'+pageId).classList.add('active');
   if (btn) btn.classList.add('active');
   if (id === 'results')   initResultsPage();
-  if (id === 'history')   renderHistory();
+  if (id === 'history' || id === 'cteams') renderHistory();
+  if (id === 'season' && window.cmTrimSeason) cmTrimSeason();
   if (id === 'scorecard') { showRoundUI(); refreshLiveBoard(); }
 }
 
@@ -884,6 +891,7 @@ const isOwnerLogin = () => !!(window.WNSAuth && WNSAuth.owner);
 document.addEventListener('wns-auth', () => {
   const t = document.getElementById('commish-tab');
   if (t) t.style.display = isOwnerLogin() ? '' : 'none';
+  if (isOwnerLogin() && window.cmOn) cmOn();
 });
 let _adminUnlocked = false;
 
@@ -937,7 +945,8 @@ const _av = (name, size) => (window.MSGPhotos ? MSGPhotos.avatar(name, size) : '
 const _avTeam = (label, size) => String(expandTeamLabel(label) || '').replace(/⛳/g, '').replace(/\(solo\)/g, '')
   .split(/\s*(?:\+|&)\s*/).map(n => n.trim()).filter(Boolean).map(n => _av(n, size)).join('');
 function renderPlayers() {
-  const sorted = [...APP_DATA.roster].sort((a,b)=>getHcp(a.name)-getHcp(b.name));
+  const cmList = document.body.classList.contains('cm');
+  const sorted = [...APP_DATA.roster].sort((a,b)=> cmList && !!state.playing[b.name] - !!state.playing[a.name] || getHcp(a.name)-getHcp(b.name));
   document.getElementById('player-grid').innerHTML = sorted.map(p => {
     const on = !!state.playing[p.name];
     const wl = on ? 0 : (state.waitlist || []).indexOf(p.name) + 1;
@@ -951,6 +960,7 @@ function renderPlayers() {
   }).join('');
   updateCount();
   renderWaitlistBox();
+  if (window.cmFilter) cmFilter();
 }
 
 // ── SIGN-UP CUTOFF & WAIT LIST ─────────────────────────────────────────────
@@ -1067,7 +1077,7 @@ function updateModeBanner() {
     banner.className = 'mode-banner live';
     icon.textContent = '🟢';
     title.textContent = 'Live — Playing Tonight';
-    sub.textContent = 'Selections are locked in. Admin can now generate teams.';
+    sub.textContent = 'Selections are locked in. The Commissioner can now generate teams.';
     cd.textContent = 'LIVE NOW';
     cd.style.background = '#d4edda';
     cd.style.color = '#155724';
@@ -1640,7 +1650,13 @@ function renderPayout() {
 
 function renderHistory() {
   const wkNums = Object.keys(APP_DATA.pairingHistory).map(Number).sort((a,b)=>b-a);
-  if (!wkNums.length) { document.getElementById('history-content').innerHTML = '<div class="empty">No pairing history recorded yet.</div>'; return; }
+  if (!wkNums.length) {
+    document.getElementById('history-content').innerHTML = '<div class="empty">No pairing history recorded yet.</div>';
+    // The editor's week box would be empty: say why (Dec 10, 2026)
+    const es = document.getElementById('edit-pairs-week');
+    if (es) es.innerHTML = '<option value="">No teams saved yet</option>';
+    return;
+  }
   document.getElementById('history-content').innerHTML = wkNums.map(w=>{
     const date = APP_DATA.weekDates[w-1] || '';
     const entries = (APP_DATA.pairingHistory[w]||APP_DATA.pairingHistory[String(w)]||[]).filter(p=>p.length>=1);
@@ -3742,6 +3758,7 @@ async function init() {
   state.adminVisible = false;
   document.getElementById('admin-section').style.display = 'none';
   document.getElementById('commish-tab').style.display = isOwnerLogin() ? '' : 'none';
+  if (isOwnerLogin() && window.cmOn) cmOn();
 
   // Apply HCP overrides from Firebase to roster
   if (state.hcps) {
@@ -4002,6 +4019,174 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
+<!-- ===== Commissioner screen (Dec 10, 2026, David: "I want it looking good now") =====
+     For David, Karey and Clint only (their logins carry owner). One screen in the dark green look with five
+     tabs: Field (who's playing, Players, Index & Tees, GHIN), Teams (generate, lock pairs, holes, pairing
+     history), Round (start/end, live board, scores, danger zone), Results (enter results), Season (payout
+     leaderboard, yearly points, weekly results). The old screens' parts are moved, not copied, so every
+     button and id works as before. Players never see this page: they get the member view. -->
+<style>
+body.cm{background:#0f1d16;color:#f4efe2}
+body.cm header{background:#0f1d16;border-bottom:1px solid #23392d;box-shadow:none}
+body.cm nav{background:#13241b;border-bottom:1px solid #23392d;position:sticky;top:0;z-index:50;padding:8px 10px}
+body.cm nav button{color:#b9b29d;font-size:14px;font-weight:600;padding:8px 14px}
+body.cm nav button.active{background:#c9a84c;color:#0f1d16}
+body.cm nav button:hover:not(.active){background:#1a2c22}
+body.cm nav button.cm-hide{display:none}
+body.cm .page{max-width:1000px}
+body.cm .card,body.cm .admin-panel{background:#1a2c22!important;border:1px solid #23392d!important;color:#f4efe2;border-radius:16px}
+body.cm .card-title,body.cm .cm-step-h,body.cm .admin-panel h3,body.cm .ph-wk h4,body.cm .modal-box h3{color:#e3c46c!important}
+body.cm .admin-panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+body.cm .cm-step{border-top-color:#23392d}
+body.cm .cm-step:first-of-type{border-top:0;margin-top:0;padding-top:0}
+body.cm .cm-n{background:#c9a84c;color:#0f1d16}
+body.cm .admin-row label,body.cm label{color:#b9b29d!important}
+body.cm input,body.cm select{background:#0f1d16!important;color:#f4efe2!important;border:1px solid #3a5446!important;border-radius:8px!important}
+body.cm .btn{background:#2d6a4f!important;color:#f4efe2!important;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;min-height:38px}
+body.cm .btn.cm-main,body.cm #start-round-btn,body.cm #end-round-btn{background:#c9a84c!important;color:#0f1d16!important;font-weight:800}
+body.cm .btn.gray{background:#3a4a41!important}
+body.cm .cm-danger{border-color:#8a2a22}
+body.cm .cm-danger summary{color:#f0a49a}
+body.cm .cm-danger .btn{background:#8a2a22!important}
+body.cm p,body.cm .empty,body.cm .team-hcp,body.cm .stat-box .lbl,body.cm .res-place-label{color:#b9b29d}
+body.cm [style*="color:#888"],body.cm [style*="color:#666"],body.cm [style*="color:#555"],body.cm [style*="color:#999"]{color:#b9b29d!important}
+body.cm [style*="color:#1b4332"],body.cm [style*="color:#1a6b8a"],body.cm [style*="color:#7a5c00"]{color:#e3c46c!important}
+body.cm [style*="background:#fff"],body.cm [style*="background: #fff"],body.cm [style*="background:#fffbee"],body.cm [style*="background:#fff8e1"],body.cm [style*="background:#f8f8f4"]{background:#13241b!important;color:#f4efe2}
+body.cm #ghin-check-box>*{background:#13241b!important;border-color:#23392d!important;color:#f4efe2}
+body.cm .count-bar,body.cm .stat-box{background:#13241b;color:#f4efe2}
+body.cm .count-bar strong,body.cm .stat-box .num{color:#e3c46c}
+body.cm .team-row,body.cm .solo-row{background:#13241b;border-color:#23392d;color:#f4efe2}
+body.cm .team-num{background:#c9a84c;color:#0f1d16}
+body.cm .ph-pair{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm table th{background:#13241b;color:#e3c46c}
+body.cm table td{border-bottom-color:#23392d;color:#f4efe2}
+body.cm tr:hover td{background:#13241b}
+body.cm .cp{color:#f4efe2}
+body.cm .c1{color:#e3c46c}
+body.cm .c2{color:#cfd6cf}
+body.cm .c3{color:#e0a37c}
+body.cm .res-place-row{border-color:#23392d}
+body.cm .res-player-btn{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm .mode-banner{background:#1a2c22!important;border:1px solid #c9a84c!important;color:#f4efe2;border-radius:16px}
+body.cm .mode-banner .mode-title{color:#e3c46c}
+body.cm .mode-banner .mode-sub{color:#cfd6cf}
+body.cm .countdown{background:#c9a84c!important;color:#0f1d16!important}
+body.cm .modal-box{background:#1a2c22;color:#f4efe2;border:1px solid #c9a84c}
+body.cm .modal-overlay>div{background:#1a2c22!important;color:#f4efe2}
+body.cm footer,body.cm .site-foot{color:#8f9a8f}
+/* Field: the roster as a list with a search box, in place of the photo cards */
+.cm-only{display:none}
+body.cm .cm-only{display:block}
+body.cm #cm-search{width:100%;max-width:none;padding:12px 14px!important;font-size:16px;margin-bottom:10px}
+body.cm #player-grid.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+body.cm #player-grid .player-card{flex-direction:row;align-items:center;text-align:left;padding:8px 12px;gap:10px;background:#13241b;border:1px solid #23392d;border-radius:12px;min-height:52px}
+body.cm #player-grid .player-card .toggle{position:static;order:3;margin-left:auto;width:30px;height:30px;font-size:14px;background:#23392d;color:#b9b29d}
+body.cm #player-grid .player-card.playing{background:#1f3a2a;border-color:#c9a84c}
+body.cm #player-grid .player-card.playing .toggle{background:#c9a84c;color:#0f1d16}
+body.cm #player-grid .player-card.waitlist{border-color:#e0a37c}
+body.cm #player-grid .player-card.waitlist .toggle{background:#e0a37c;color:#0f1d16}
+body.cm #player-grid .player-card .msg-av{width:36px!important;height:36px!important;font-size:14px!important;flex-shrink:0}
+body.cm #player-grid .pinfo{align-items:flex-start;width:auto;flex:1;min-width:0}
+body.cm #player-grid .pmeta{justify-content:flex-start}
+body.cm #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
+body.cm .hcp-badge{background:#23392d;color:#e3c46c}
+body.cm #player-grid .player-card.cm-hidden{display:none}
+body.cm #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
+.cm-new{display:none}
+body.cm .cm-new{display:inline}
+body.cm .cm-old{display:none}
+body.cm .res-place-label{background:#13241b!important;color:#e3c46c!important}
+body.cm .cm-zero{display:none}
+@media (max-width:600px){body.cm header .hdr-top{display:none}body.cm header h1{font-size:15px}body.cm header .sub{display:none}}
+body.cm .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
+</style>
+<div id="page-cteams" class="page"></div>
+<div id="page-season" class="page"></div>
+<script>
+(function () {
+  var done = false;
+  var $ = function (id) { return document.getElementById(id); };
+  var wrap = function (nodes, cls) { var d = document.createElement('div'); d.className = cls || ''; nodes.forEach(function (n) { if (n) d.appendChild(n); }); return d; };
+  var moveKids = function (from, to) { if (!from) return; while (from.firstChild) to.appendChild(from.firstChild); from.remove(); };
+
+  window.cmOn = function () {
+    if (done) { if (!state.adminVisible) toggleAdmin(); return; }
+    done = true;
+    document.body.classList.add('cm');
+    // the teams page area order: move the newly made pages next to the others
+    var main = $('page-results').parentNode;
+    main.insertBefore($('page-cteams'), $('page-results'));
+    main.insertBefore($('page-season'), $('page-results').nextSibling);
+    var steps = document.querySelectorAll('#admin-section .cm-step');
+    var danger = document.querySelector('#admin-section .cm-danger');
+    // Teams: step 2, the generated teams, holes, then pairing history
+    var ct = $('page-cteams');
+    ct.appendChild(wrap([steps[1]], 'card cm-only'));
+    ct.appendChild($('teams-card'));
+    ct.appendChild($('holes-card'));
+    moveKids($('page-history'), ct);
+    // Round: step 3 and the danger zone on top of the live board and score entry
+    var sc = $('page-scorecard');
+    sc.insertBefore(wrap([steps[2]], 'card cm-only'), sc.firstChild);
+    sc.appendChild(wrap([danger], 'cm-only'));
+    // Season: payout leaderboard, yearly points, weekly results on one page
+    var se = $('page-season');
+    ['page-leaderboard', 'page-yearly', 'page-payout'].forEach(function (id) { moveKids($(id), se); });
+    // Field: the panel keeps step 1; the search box goes over the roster
+    var h3 = document.querySelector('#admin-section h3'); if (h3) h3.textContent = 'Commissioner';
+    var grid = $('player-grid');
+    var box = document.createElement('div'); box.className = 'cm-only';
+    box.innerHTML = '<input id="cm-search" type="search" placeholder="Find a player" aria-label="Find a player" autocomplete="off"><div id="cm-filter-note"></div>';
+    grid.parentNode.insertBefore(box, grid);
+    $('cm-search').addEventListener('input', cmFilter);
+    $('rsvp-label').textContent = 'Tap a name to add him to this week or drop him. Who\'s playing is listed first.';
+    // the five tabs
+    var nav = document.querySelector('nav');
+    Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.add('cm-hide'); });
+    [['teams', 'Field'], ['cteams', 'Teams'], ['scorecard', 'Round'], ['results', 'Results'], ['season', 'Season']].forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t[1];
+      b.setAttribute('onclick', "showPage('" + t[0] + "',this)");
+      nav.appendChild(b);
+    });
+    if (!state.adminVisible) toggleAdmin();
+    var cur = document.querySelector('.page.active');
+    showPage(cur && cur.id !== 'page-history' ? cur.id.replace('page-', '') : 'teams');
+    if (window.renderPlayers) renderPlayers();
+  };
+
+  window.cmFilter = function () {
+    var q = ($('cm-search') && $('cm-search').value || '').trim().toLowerCase();
+    var cards = document.querySelectorAll('#player-grid .player-card'), shown = 0;
+    Array.prototype.forEach.call(cards, function (c) {
+      var n = (c.querySelector('.pname') || c).textContent.toLowerCase();
+      var hit = !q || n.indexOf(q) >= 0;
+      c.classList.toggle('cm-hidden', !hit); if (hit) shown++;
+    });
+    var note = $('cm-filter-note');
+    if (note) note.textContent = q ? (shown ? shown + ' found' : 'No player by that name. Add him with + Add Player.') : '';
+  };
+
+  // Season: before anyone has points, 70 rows of zeros say nothing. Hide players with no points or
+  // results yet, with a line saying so (the full lists are back as soon as they have results).
+  window.cmTrimSeason = function () {
+    [['yr-body', 'with no points yet'], ['wp-body', 'with no results yet']].forEach(function (t) {
+      var body = $(t[0]); if (!body) return;
+      var rows = body.querySelectorAll('tr'), hid = 0;
+      Array.prototype.forEach.call(rows, function (tr) {
+        var cells = tr.querySelectorAll('td'); if (cells.length < 2) return;
+        var marks = Array.prototype.slice.call(cells, 1).map(function (c) { return c.textContent.trim(); }).filter(function (x) { return x && x !== '0' && x !== '$0'; });
+        var zero = !marks.length; tr.classList.toggle('cm-zero', zero); if (zero) hid++;
+      });
+      var note = body.parentNode.parentNode.querySelector('.cm-trim-note');
+      if (!note) { note = document.createElement('div'); note.className = 'cm-trim-note'; body.parentNode.parentNode.appendChild(note); }
+      note.textContent = hid ? (hid === rows.length ? 'Nobody has played yet this season.' : hid + ' players ' + t[1] + ' are not shown.') : '';
+    });
+  };
+
+  if (window.WNSAuth && WNSAuth.owner) cmOn();
+})();
+</script>
+
 <script src="member-view.js?v=20261210c"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 <script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
