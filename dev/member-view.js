@@ -323,6 +323,7 @@
       r('Teams', 'Teams of two are made after sign-ups close and posted by 4:00 PM, with each team’s starting hole. You won’t get the same partner again for 4 weeks when there are enough players.') +
       r('Tee time', 'Shotgun start at 5:30 PM. Nine holes, two-man scramble.') +
       r('Scores', 'Enter your team’s score after each hole with Enter our scores. Ties are broken on the hardest holes first.') +
+      r('Payouts', '$10 a player each week, all paid back out. 10 or fewer players: the winning team takes it all. 11 to 16: 1st 70%, 2nd 30%. 17 or more: 1st 60%, 2nd 25%, 3rd 15%. Each team’s share is rounded to the nearest $10; anything left over goes to 1st.') +
       r('Points', '10 points for 1st, 6 for 2nd, 4 for 3rd and 1 for playing.') +
       r('Code of conduct', 'Be respectful and keep your music to yourself. Don’t show up drunk; be fair to your partner. Don’t play if you can’t play your best.') +
       '</div><div class="mv-note light">Questions? Ask David, Karey or Clint, or email info@msg-golf.com.</div>';

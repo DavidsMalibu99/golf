@@ -3243,14 +3243,16 @@ async function saveResultsData() {
   } catch(e) { window._skipNextResultsSnapshot = false; console.log('saveResultsData error:', e); }
 }
 
+// Weekly payout, per player on a 2-man team (2027 rules, David, Dec 2026): $10 a player into the pot.
+// 10 or fewer players: 1st takes the pot. 11-16: 70/30. 17+: 60/25/15. Each team's share is rounded to
+// the nearest $10 and anything left over goes to 1st.
 function calcPayout(n, place) {
   const pool = n * 10;
-  if (n <= 10) return place === 1 ? Math.floor(pool / 2) : 0; // per player: the 1st-place team splits the pot (was the whole pot to each)
-  if (n <= 16) { if (place===1) return Math.floor((pool-20)/2); if (place===2) return 10; return 0; }
-  if (place===1) return Math.floor((pool-60)/2);
-  if (place===2) return 20;
-  if (place===3) return 10;
-  return 0;
+  if (n <= 10) return place === 1 ? Math.floor(pool / 2) : 0;
+  const pct = n <= 16 ? [0.7, 0.3] : [0.6, 0.25, 0.15];
+  const shares = pct.map(x => Math.round(pool * x / 10) * 10);
+  shares[0] = pool - shares.slice(1).reduce((a, v) => a + v, 0);
+  return place >= 1 && place <= shares.length ? Math.floor(shares[place - 1] / 2) : 0;
 }
 
 function getWeekPlayers(idx) {
@@ -4338,6 +4340,6 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
-<script src="member-view.js?v=20261210m"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210n"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
