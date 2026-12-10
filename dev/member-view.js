@@ -439,7 +439,7 @@
     '.mv-group{font-size:14px;line-height:1.4;color:#5b5a4e;margin-bottom:8px}.mv-group b{color:#1c2b22}' +
     '#mv-roundnav{position:fixed;left:0;right:0;bottom:0;top:auto!important;height:auto!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c;z-index:2700;font-family:Inter,-apple-system,system-ui,sans-serif}' +
     '#mv-roundnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#a9a593;font-weight:600;font-size:11px;font-family:inherit;min-height:48px;cursor:pointer}body>nav#mv-roundnav button:first-child{display:flex}#mv-roundnav button.on{color:#e3c46c;font-weight:800}' +
-    'body.cmlook.mv-round{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.cmlook.mv-round .msgv-btn,body.cmlook.mv-round .msgfb-fab{bottom:calc(92px + env(safe-area-inset-bottom))!important}body:not(.mv-round) #mv-roundnav{display:none!important}' +
+    'body.cmlook.mv-round{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.cmlook.mv-round .msgv-btn,body.cmlook.mv-round .msgfb-fab{bottom:calc(92px + env(safe-area-inset-bottom))!important}body:not(.mv-round) #mv-roundnav{display:none!important}body.mv-round #mv-open{display:none!important}' +
     '.mv-classic{display:block;margin:14px auto 4px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #c9a84c;background:transparent;color:#e3c46c;font:600 14px inherit;cursor:pointer}' +
     'body.mv-on{overflow:hidden;background:#0f1d16}' +
     'body.mv-on>*:not(#mv):not(#wns-gate):not(script):not(style){display:none!important}' +
@@ -524,7 +524,7 @@
     if (hdr) {
       var b = document.createElement('button');
       b.id = 'mv-open'; b.type = 'button'; b.textContent = '📱 Member view'; b.style.display = 'none';
-      b.onclick = function () { mvShow(true); };
+      b.onclick = function () { mvShow(true); if (tab === 'home' && inRoundNow()) mvScores(); };
       hdr.appendChild(b);
     }
   }
