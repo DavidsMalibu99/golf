@@ -338,7 +338,7 @@
     else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season') {
       body = smallHero('Welcome', 'WEDNESDAY NIGHT SCRAMBLE', '') + '<div class="mv-empty">We couldn’t match your sign-in to a player on the league list' + (window.WNSAuth && WNSAuth.name ? ' (' + esc(WNSAuth.name) + ')' : '') + '. Ask David, Karey or Clint to check your name in the Players list.</div>';
     } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : pageHome(name);
-    var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · WEDNESDAY NIGHT SCRAMBLE · DEV</span><span class="acts">';
+    var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · <span class="long">WEDNESDAY NIGHT SCRAMBLE</span><span class="short">WNS</span> · DEV</span><span class="acts">';
     if (isOwner()) {
       top += '<select class="mv-as" onchange="mvAs(this.value)" aria-label="View as player"><option value="">View as…</option>' +
         allNames().slice().sort().map(function (n) { return '<option' + (n === name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
@@ -402,6 +402,7 @@
     '.mv-body{position:absolute;inset:0 0 calc(70px + env(safe-area-inset-bottom)) 0;overflow-y:auto;-webkit-overflow-scrolling:touch;max-width:640px;margin:0 auto}' +
     '.mv-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 0;max-width:640px;margin:0 auto}' +
     '.mv-top .brand{font-size:10px;line-height:1.3;font-weight:800;letter-spacing:.16em;color:#e3c46c;text-shadow:0 1px 3px rgba(0,0,0,.6)}' +
+    '.mv-top .brand .short{display:none}@media (max-width:520px){.mv-top .brand .long{display:none}.mv-top .brand .short{display:inline}}' +
     '.mv-top .acts{display:flex;gap:6px;align-items:center}' +
     '.mv-me{width:34px;height:34px;border-radius:50%;background:#c9a84c;color:#0f1d16;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}' +
     '.mv-admin,.mv-as{font-weight:600;font-size:12px;font-family:inherit;border:0;border-radius:8px;padding:7px 9px;background:rgba(15,29,22,.8);color:#f4efe2;max-width:112px}' +
