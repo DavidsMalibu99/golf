@@ -60,6 +60,11 @@ nav button:hover:not(.active){background:#ebebE6}
 .badge.ok{background:#d4edda;color:#155724}
 .solo-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff9ee;border-radius:7px;border:1px dashed #e0a000;font-size:12px;margin-top:6px}
 /* Admin */
+.cm-step{border-top:1px solid #e0d8c0;padding-top:10px;margin-top:10px}
+.cm-step-h{display:flex;align-items:center;gap:8px;font-weight:700;color:#1b4332;margin-bottom:8px;font-size:14px}
+.cm-n{width:24px;height:24px;border-radius:50%;background:#1b4332;color:#d4af37;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.cm-danger{margin-top:14px;border:1px dashed #c0392b;border-radius:10px;padding:10px 12px}
+.cm-danger summary{cursor:pointer;color:#c0392b;font-weight:600;font-size:13px}
 .admin-panel{background:#fffbee;border:1px solid #f0d888;border-radius:8px;padding:12px;margin-bottom:12px}
 .admin-panel h3{font-size:12px;font-weight:600;color:#7a5c00;margin-bottom:8px}
 .admin-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -233,56 +238,74 @@ body.yardage-open{overflow:hidden}
   <button onclick="showPage('payout',this)">Weekly Payout</button>
   <button onclick="showPage('history',this)">Pairing History</button>
   <button onclick="showPage('results',this)">📝 Enter Results</button>
+  <button id="commish-tab" onclick="showPage('commish',this)" style="display:none">🏆 Commissioner</button>
 </nav>
 
 <!-- TEAMS -->
 <div id="page-teams" class="page active">
   <div class="admin-panel" id="admin-section">
-    <h3>⚙️ Admin Controls</h3>
-    <div class="admin-row">
-      <label>Week #:</label>
-      <input type="number" id="week-num" min="1" max="34" value="1" onchange="onWeekNumInput()">
-      <label>Re-Roll #:</label>
-      <input type="number" id="reroll-num" min="1" max="99" value="1" oninput="saveAdmin()">
-      <button class="btn" onclick="generateTeams()">Generate Teams</button>
-      <button class="btn gray" onclick="toggleAdmin()">Hide Admin</button>
-      <button class="btn" onclick="showAddPlayer()" style="background:#2d6a4f">+ Add Player</button>
-      <button class="btn" onclick="openHcEditor()" style="background:#1a6b8a">🏌️ Index &amp; Tees</button>
-      <button class="btn" onclick="openRosterEditor()" style="background:#7a5c1e">👥 Players</button>
-      <button class="btn" onclick="resetFirebase()" style="background:#c0392b;margin-left:8px">🗑 Reset Firebase DB</button>
-    </div>
-    <div id="ghin-check-box"></div>
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <label style="font-size:12px;color:#555">Live Scorecard:</label>
-      <select id="nine-select" onchange="onNineSelect()" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px">
-        <option value="front">Front 9 (1–9)</option>
-        <option value="back">Back 9 (10–18)</option>
-      </select>
-      <button class="btn" id="start-round-btn" onclick="startRound()" style="background:#1a6b8a">🏌️ Start Round</button>
-      <button class="btn" id="end-round-btn" onclick="endRound()" style="background:#856404;display:none">🏁 End Round & Post Results</button>
-      <button class="btn" onclick="clearRound()" style="background:#888">🗑 Clear Round</button>
-      <button class="btn" onclick="archiveHoleScores()" style="background:#2d6a4f">💾 Archive Hole Scores</button>
-      <span id="round-status-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
+    <h3>🏆 Commissioner</h3>
+    <!-- Commissioner in steps (Dec 10, 2026): field, teams, round, then a separate danger zone. Same buttons and ids as before. -->
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">1</span>This week's field</div>
+      <div class="admin-row">
+        <label>Week #:</label>
+        <input type="number" id="week-num" min="1" max="34" value="1" onchange="onWeekNumInput()">
+        <button class="btn" onclick="showAddPlayer()" style="background:#2d6a4f">+ Add Player</button>
+        <button class="btn" onclick="openRosterEditor()" style="background:#7a5c1e">👥 Players</button>
+        <button class="btn" onclick="openHcEditor()" style="background:#1a6b8a">🏌️ Index &amp; Tees</button>
+      </div>
+      <div id="ghin-check-box"></div>
+      <p style="font-size:11px;color:#7a5c00;margin:6px 0 0">Tap a name below to add or drop a player. Tap any HCP badge to edit a handicap. Changes save automatically.</p>
     </div>
 
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <div style="width:100%">
-        <div style="font-size:12px;font-weight:600;color:#1b4332;margin-bottom:6px">🔒 Lock Pairs <span style="font-weight:400;color:#888">(must be teammates)</span></div>
-        <div id="lock-pairs-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
-        <button class="btn" onclick="addLockPair()" style="background:#2d6a4f;font-size:11px">+ Add Locked Pair</button>
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">2</span>Teams</div>
+      <div class="admin-row">
+        <label>Re-Roll #:</label>
+        <input type="number" id="reroll-num" min="1" max="99" value="1" oninput="saveAdmin()">
+        <button class="btn" onclick="generateTeams()">Generate Teams</button>
+      </div>
+      <div class="admin-row" style="margin-top:8px">
+        <div style="width:100%">
+          <div style="font-size:12px;font-weight:600;color:#1b4332;margin-bottom:6px">🔒 Lock Pairs <span style="font-weight:400;color:#888">(must be teammates)</span></div>
+          <div id="lock-pairs-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
+          <button class="btn" onclick="addLockPair()" style="background:#2d6a4f;font-size:11px">+ Add Locked Pair</button>
+        </div>
+      </div>
+      <div class="admin-row" style="margin-top:8px">
+        <div style="width:100%">
+          <div style="font-size:12px;font-weight:600;color:#1a6b8a;margin-bottom:6px">⛳ Same Hole Requests <span style="font-weight:400;color:#888">(same foursome, different teams)</span></div>
+          <div id="same-hole-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
+          <button class="btn" onclick="addSameHoleRequest()" style="background:#1a6b8a;font-size:11px">+ Add Same Hole Request</button>
+        </div>
       </div>
     </div>
 
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <div style="width:100%">
-        <div style="font-size:12px;font-weight:600;color:#1a6b8a;margin-bottom:6px">⛳ Same Hole Requests <span style="font-weight:400;color:#888">(same foursome, different teams)</span></div>
-        <div id="same-hole-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
-        <button class="btn" onclick="addSameHoleRequest()" style="background:#1a6b8a;font-size:11px">+ Add Same Hole Request</button>
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">3</span>The round</div>
+      <div class="admin-row">
+        <label style="font-size:12px;color:#555">Live Scorecard:</label>
+        <select id="nine-select" onchange="onNineSelect()" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px">
+          <option value="front">Front 9 (1–9)</option>
+          <option value="back">Back 9 (10–18)</option>
+        </select>
+        <button class="btn" id="start-round-btn" onclick="startRound()" style="background:#1a6b8a">🏌️ Start Round</button>
+        <button class="btn" id="end-round-btn" onclick="endRound()" style="background:#856404;display:none">🏁 End Round & Post Results</button>
+        <button class="btn" onclick="archiveHoleScores()" style="background:#2d6a4f">💾 Archive Hole Scores</button>
+        <span id="round-status-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
       </div>
+      <p style="font-size:11px;color:#666;margin:6px 0 0">Results: Enter Results tab. Who played with whom: Pairing History tab.</p>
     </div>
-    <p style="font-size:11px;color:#7a5c00;margin-top:6px">Tap any HCP badge to edit a player's handicap. Changes save automatically.</p>
+
+    <details class="cm-danger">
+      <summary>⚠️ Danger zone: clear round, reset database</summary>
+      <div class="admin-row" style="margin-top:8px">
+        <button class="btn" onclick="clearRound()" style="background:#888">🗑 Clear Round</button>
+        <button class="btn" onclick="resetFirebase()" style="background:#c0392b">🗑 Reset Firebase DB</button>
+      </div>
+    </details>
   </div>
-  <button id="show-admin-btn" class="btn gray" onclick="toggleAdmin()" style="display:none;margin-bottom:10px;font-size:11px">🔒 Admin</button>
 
   <div id="mode-banner" class="mode-banner rsvp">
     <div id="mode-icon" style="font-size:18px;flex-shrink:0">📋</div>
@@ -505,6 +528,7 @@ body.yardage-open{overflow:hidden}
 <script src="/photos/photos.js" async onload="try{renderPlayers()}catch(e){}"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyASZm6VJsOHeEi1TfXXG4S1HisZ_HuC-fI",
@@ -522,6 +546,7 @@ const db = firebase.firestore();
 const SEASON = 2027;
 const SD = id => db.collection('wns2').doc(id + SEASON);
 </script>
+<script src="/wns-auth.js?v=20261204"></script><!-- sign in with MSG Golf (members only) -->
 <script>
 /* ---- Handicap index + tees (shared by the Wednesday scramble and weekend games) ----
    Saved at wns2/handicaps: { tees: {id:{name,rating,slope,par}}, players: {name:{index,wed,wkd}} }.
@@ -817,7 +842,6 @@ async function resetFirebase() {
     document.getElementById('week-num').value = 1;
     document.getElementById('reroll-num').value = 1;
     document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
     renderPlayers();
     renderHistory();
     recalcAll();
@@ -838,17 +862,29 @@ function getHcpPlain(name) {
   return p ? p.hcp : 0;
 }
 
+// Commissioner (Dec 10, 2026; was the 🔒 Admin button on the Roster): its own tab, only for the owners'
+// logins. It opens the Roster page with the commissioner tools on; any other tab puts them away.
 function showPage(id, btn) {
+  btn = btn || [...document.querySelectorAll('nav button')].find(x => (x.getAttribute('onclick') || '').includes("'" + id + "'"));
+  if (id === 'commish' && !isOwnerLogin()) { alert('Commissioner is for David, Karey and Clint.'); return; }
+  if (id === 'commish' && !state.adminVisible) toggleAdmin();
+  else if (id !== 'commish' && state.adminVisible) toggleAdmin();
+  const pageId = id === 'commish' ? 'teams' : id;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
-  document.getElementById('page-'+id).classList.add('active');
-  btn.classList.add('active');
+  document.getElementById('page-'+pageId).classList.add('active');
+  if (btn) btn.classList.add('active');
   if (id === 'results')   initResultsPage();
   if (id === 'history')   renderHistory();
   if (id === 'scorecard') { showRoundUI(); refreshLiveBoard(); }
 }
 
-const ADMIN_PIN = '1990';
+// Commissioner (was Admin) is for David, Karey and Clint: their MSG Golf logins carry wnsOwner (wns-auth.js). No PIN (Dec 4, 2026).
+const isOwnerLogin = () => !!(window.WNSAuth && WNSAuth.owner);
+document.addEventListener('wns-auth', () => {
+  const t = document.getElementById('commish-tab');
+  if (t) t.style.display = isOwnerLogin() ? '' : 'none';
+});
 let _adminUnlocked = false;
 
 function toggleAdmin() {
@@ -857,23 +893,14 @@ function toggleAdmin() {
     _adminUnlocked = false;
     state.adminVisible = false;
     document.getElementById('admin-section').style.display = 'none';
-    document.getElementById('show-admin-btn').style.display = '';
     saveState();
     renderPlayers(); // tee pickers lock again
   } else {
-    // Showing — require PIN if not already unlocked this session
-    if (!_adminUnlocked) {
-      const entered = prompt('Enter Admin PIN:');
-      if (entered === null) return; // cancelled
-      if (entered !== ADMIN_PIN) {
-        alert('Incorrect PIN.');
-        return;
-      }
-      _adminUnlocked = true; try { if (window.msgCount) window.msgCount.off(); } catch (e) {} // admins aren't counted in Admin → Visitors
-    }
+    // Showing — only for the owners' logins
+    if (!isOwnerLogin()) { alert('Commissioner is for David, Karey and Clint.'); return; }
+    _adminUnlocked = true;
     state.adminVisible = true;
     document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
     saveState();
     renderPlayers(); // tee pickers unlock
   }
@@ -2428,6 +2455,7 @@ function subscribeRound() {
     if (roundState.active) applyNine(d.nine);
     showRoundUI();
     updateRoundAdminUI();
+    if (window.mvRefresh) mvRefresh();
   });
 
   // Listener 2: team scores — only changed docs are pushed, not the whole set
@@ -2445,6 +2473,7 @@ function subscribeRound() {
       changedLabel = d.label;
     });
     if (!changedLabel) return; // nothing meaningfully new — skip re-render
+    if (window.mvRefresh) mvRefresh(); // member view (member-view.js)
     // If scorecard tab is active, refresh live board
     const scPage = document.getElementById('page-scorecard');
     if (scPage && scPage.classList.contains('active')) {
@@ -3542,8 +3571,27 @@ function rosterEsc(s) {
 }
 
 // 👥 Players: fix names, add GHIN numbers, hide players who've left. One place for every app.
-function openRosterEditor() {
+// Mobile / email per player (Dec 5, 2026): the Scramble sign-in list, wnsMembers/{"+19365551234" or
+// "name@example.com"} = { playerId, name, owner, kind }. Only owners read or change it (wns-auth.js).
+let rosterMembers = {}; // playerId -> { phone, email }
+let rosterMemberDocs = []; // every wnsMembers doc: { id, ...data }
+async function loadRosterMembers() {
+  rosterMembers = {}; rosterMemberDocs = [];
+  try {
+    const snap = await db.collection('wnsMembers').get();
+    snap.forEach(d => {
+      const x = d.data(); rosterMemberDocs.push({ id: d.id, ...x });
+      if (!x.playerId) return;
+      const m = rosterMembers[x.playerId] || (rosterMembers[x.playerId] = {});
+      if (x.kind === 'email' || d.id.includes('@')) m.email = d.id; else m.phone = d.id;
+    });
+  } catch (e) { console.warn('Sign-in list not loaded', e); }
+}
+const rosterPhoneText = (k) => { const d = String(k || '').replace(/\D/g, ''); return d.length === 11 && d[0] === '1' ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : (k || ''); };
+
+async function openRosterEditor() {
   if (!MASTER_ROSTER) { alert('The master player list is not set up yet.'); return; }
+  await loadRosterMembers();
   let box = document.getElementById('roster-editor');
   if (!box) {
     box = document.createElement('div'); box.id = 'roster-editor';
@@ -3556,15 +3604,19 @@ function openRosterEditor() {
       <td style="${cell}"><input data-k="ghin" value="${rosterEsc(p.ghin || '')}" inputmode="numeric" placeholder="GHIN #" style="width:90px"></td>
       <td style="${cell};text-align:center"><input type="checkbox" data-k="noGhin" ${p.noGhin ? 'checked' : ''}></td>
       <td style="${cell};text-align:center;white-space:nowrap">${rosterIndexCell(p.name)}</td>
-      <td style="${cell};text-align:center"><input type="checkbox" data-k="active" ${p.active !== false ? 'checked' : ''}></td></tr>`).join('');
-  box.innerHTML = `<div style="background:#fff;max-width:620px;margin:0 auto;border-radius:12px;padding:16px;font-size:13px">
+      <td style="${cell};text-align:center"><input type="checkbox" data-k="active" ${p.active !== false ? 'checked' : ''}></td>
+      <td style="${cell}"><input data-k="phone" type="tel" value="${rosterEsc(rosterPhoneText(rosterMembers[p.id]?.phone))}" placeholder="Mobile" style="width:120px"></td>
+      <td style="${cell}"><input data-k="email" type="email" value="${rosterEsc(rosterMembers[p.id]?.email || '')}" placeholder="Email" style="width:170px"></td></tr>`).join('');
+  const admins = rosterMemberDocs.filter(d => d.owner).map(d => d.name || d.id);
+  box.innerHTML = `<div style="background:#fff;max-width:960px;margin:0 auto;border-radius:12px;padding:16px;font-size:13px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">👥 Players</h3>
       <button class="btn gray" onclick="document.getElementById('roster-editor').remove()">Close</button></div>
     <p style="color:#666;margin:0 0 10px">One player list for the Wednesday Scramble, Weekend Games, More Games, KC vs CH and the MSG App league groups. Fix a name, add a GHIN number, or untick <b>Active</b> to hide someone who has left. Past results keep the name they were played under. Handicaps are still set with 🏌️ Index &amp; Tees.</p>
     <p style="color:#666;margin:0 0 10px">GHIN update: every Tuesday and Thursday night the bot refreshes the index of everyone with a GHIN # and finds missing GHIN numbers when there's exactly one clear match. Tick <b>No GHIN</b> for players without one: the bot leaves their index exactly as you entered it. Anyone it can't find keeps their current index.</p>
+    <p style="color:#666;margin:0 0 10px"><b>Sign-in:</b> players sign in to this app with the <b>Mobile</b> number or <b>Email</b> on their line (a text code or an emailed link). Only <b>Active</b> players can sign in. Admin: ${rosterEsc(admins.length ? [...new Set(admins)].join(', ') : 'David, Karey and Clint')}.</p>
     <div id="ghinbot-last" style="margin:0 0 10px;font-size:12px;color:#555"></div>
-    <table style="width:100%;border-collapse:collapse" id="roster-table">
-      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th></tr>${rows}</table>
+    <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="roster-table">
+      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th><th>Mobile</th><th>Email</th></tr>${rows}</table></div>
     <div id="roster-msg" style="margin:8px 0;font-size:12px"></div>
     <button class="btn" style="background:#2d6a4f" onclick="saveRosterEditor()">Save</button>
   </div>`;
@@ -3606,6 +3658,7 @@ function rosterConfirmGhin(btn, name, ghin) {
 async function saveRosterEditor() {
   const msg = document.getElementById('roster-msg');
   const next = MASTER_ROSTER.map(p => ({ ...p }));
+  const contacts = {};
   const renames = {};
   for (const tr of document.querySelectorAll('#roster-table tr[data-id]')) {
     const p = next.find(x => x.id === tr.dataset.id);
@@ -3616,6 +3669,22 @@ async function saveRosterEditor() {
     if (nm !== p.name) renames[p.name] = nm;
     p.name = nm; p.ghin = ghin; p.active = tr.querySelector('[data-k=active]').checked;
     p.noGhin = tr.querySelector('[data-k=noGhin]').checked;
+    const phTxt = tr.querySelector('[data-k=phone]').value.trim();
+    const emTxt = tr.querySelector('[data-k=email]').value.trim().toLowerCase();
+    const ph = phTxt ? WNSAuth.e164(phTxt) : '';
+    if (phTxt && !ph) { msg.style.color = '#c0392b'; msg.textContent = `${nm}: type a 10-digit mobile number.`; return; }
+    if (emTxt && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emTxt)) { msg.style.color = '#c0392b'; msg.textContent = `${nm}: that email doesn't look right.`; return; }
+    contacts[p.id] = { phone: ph, email: emTxt, name: nm, active: p.active };
+  }
+  // Each mobile number and email on one player only.
+  const owners = new Set(rosterMemberDocs.filter(d => d.owner).map(d => d.id));
+  const want = {}; // key -> { playerId, name, kind }
+  for (const [pid, c] of Object.entries(contacts)) {
+    for (const [k, kind] of [[c.phone, 'phone'], [c.email, 'email']]) {
+      if (!k) continue;
+      if (want[k]) { msg.style.color = '#c0392b'; msg.textContent = `${k} is on two players (${want[k].name} and ${c.name}).`; return; }
+      want[k] = { playerId: pid, name: c.name, kind, active: c.active };
+    }
   }
   const seen = new Set();
   for (const p of next) {
@@ -3637,6 +3706,18 @@ async function saveRosterEditor() {
     }
     MASTER_ROSTER = next;
     await saveMasterRoster();
+    // The sign-in list: active players' numbers and emails in, everything else out (owners stay).
+    const batch = db.batch();
+    for (const d of rosterMemberDocs) {
+      if (owners.has(d.id)) continue;
+      const w = want[d.id];
+      if (!w || !w.active) batch.delete(db.collection('wnsMembers').doc(d.id));
+    }
+    for (const [k, w] of Object.entries(want)) {
+      if (!w.active || owners.has(k)) continue;
+      batch.set(db.collection('wnsMembers').doc(k), { playerId: w.playerId, name: w.name, owner: false, kind: w.kind });
+    }
+    await batch.commit();
     location.reload();
   } catch (e) {
     msg.style.color = '#c0392b'; msg.textContent = 'Could not save: ' + e.message;
@@ -3657,10 +3738,10 @@ async function init() {
   // Apply UI state
   document.getElementById('week-num').value = state.weekNum;
   document.getElementById('reroll-num').value = state.reroll;
-  // Admin always starts hidden on page load — PIN required to unlock
+  // Admin always starts hidden on page load; the 🔒 Admin button shows only for the owners' logins
   state.adminVisible = false;
   document.getElementById('admin-section').style.display = 'none';
-  document.getElementById('show-admin-btn').style.display = '';
+  document.getElementById('commish-tab').style.display = isOwnerLogin() ? '' : 'none';
 
   // Apply HCP overrides from Firebase to roster
   if (state.hcps) {
@@ -3709,6 +3790,7 @@ init().then(() => {
       state.teamNames = Array.isArray(d.teamNames) ? d.teamNames : null;
       state.teamsWeek = d.teamsWeek || null;
       renderPlayers();
+      if (window.mvRefresh) mvRefresh();
     }
   });
   db.collection('wns2').doc('state').onSnapshot(doc => {
@@ -3747,9 +3829,12 @@ init().then(() => {
       });
     });
     recalcAll();
+    if (window.mvRefresh) mvRefresh();
   });
   // Real-time listener — syncs live scores across all devices
   subscribeRound();
+  window._wnsLoaded = true;
+  if (window.mvRefresh) mvRefresh();
 });
 </script>
 
@@ -3802,8 +3887,6 @@ init().then(() => {
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.log('sw', e)));
 </script>
 <script src="/voice/voice.js?v=20261113"></script>
-<script src="/ghin-check.js?v=20261119b"></script>
-<script>try{GhinCheck.mount(document.getElementById('ghin-check-box'),{db:db,target:location.pathname.startsWith('/dev/')?'dev':'live'})}catch(e){console.warn(e)}</script>
 <script>
 // 🎤 Talk to the app: tabs, RSVPs, and (after Admin is unlocked) the admin buttons.
 // Never by voice: End Round & Post Results, Clear Round, Reset Firebase DB, Archive Hole Scores.
@@ -3821,20 +3904,10 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     if(!pg || !pg.classList.contains('active') || _grp.groupHole === null || _grp.curHole === null) return null;
     return getGroupForStart(_grp.groupHole) || null; };
   const scPlayers = l => String(expandTeamLabel(l) || '').replace(/⛳/g,'').replace(/\(solo\)/g,'').split(/\s*(?:\+|&)\s*/).map(x => x.trim()).filter(Boolean);
-  const needAdmin = () => _adminUnlocked ? null : 'Unlock Admin first: say “admin”.';
+  const needAdmin = () => _adminUnlocked ? null : 'Open Commissioner first: say “commissioner”.';
   const has = (said, list) => { const t = ' ' + V.norm(said) + ' '; return list.some(w => t.includes(' ' + V.norm(w) + ' ')); };
   function unlockAdmin(){
-    _adminUnlocked = true; state.adminVisible = true;
-    document.getElementById('admin-section').style.display = '';
-    document.getElementById('show-admin-btn').style.display = 'none';
-    saveState(); renderPlayers();
-    tab('teams'); document.getElementById('admin-section').scrollIntoView({block:'start'});
-  }
-  // Spoken PIN, for now (David's ask, Oct 20): "admin one nine nine zero", or "admin" then the PIN
-  const pinIn = said => V.norm(said).replace(/[^0-9]/g, '');
-  function checkPin(alts){
-    if(alts.some(a => pinIn(a) === ADMIN_PIN || pinIn(a).endsWith(ADMIN_PIN))){ unlockAdmin(); V.flash('✓ Admin unlocked', ''); }
-    else V.say('Wrong PIN', 'Heard: “' + alts[0] + '”. Say “admin” to try again, or tap 🔒 Admin.');
+    tab('commish'); document.getElementById('admin-section').scrollIntoView({block:'start'});
   }
   const OUT = ['remove','take off','take out','drop','scratch','not playing','is out','are out','out','delete','uncheck'];
   const IN  = ['add','playing','is in','are in','in','check in','sign up','put','rsvp'];
@@ -3855,12 +3928,11 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
     { label:'Who’s playing', say:['who is playing','who s playing','whos playing','how many','how many playing','who is in'], run: ()=>{
         const list = names().filter(n => state.playing[n]); tab('teams');
         V.say(list.length + ' playing', list.length ? list.join(', ') : 'Nobody yet.'); return 'asked'; } },
-    // Admin: "admin" (then the PIN), or "admin one nine nine zero"
-    { label:'Admin', say:['admin','administrator','open admin','unlock admin','admin mode'], run: said => {
-        if(_adminUnlocked){ if(!state.adminVisible) unlockAdmin(); else tab('teams'); return; }
-        if(pinIn(said).length >= 4){ checkPin([said]); return 'asked'; }
-        V.listenFor('Say the admin PIN', 'Listening… say the four numbers.', checkPin); return 'asked'; } },
-    { label:'Hide admin', say:['hide admin','close admin','lock admin','exit admin'], run: ()=>{ if(state.adminVisible) toggleAdmin(); } },
+    // Admin: "admin" opens it for the owners' logins (no PIN since Dec 4, 2026)
+    { label:'Commissioner', say:['commissioner','open commissioner','admin','administrator','open admin','unlock admin','admin mode'], run: () => {
+        if(!isOwnerLogin()) return 'Commissioner is for David, Karey and Clint.';
+        unlockAdmin(); } },
+    { label:'Close commissioner', say:['close commissioner','hide commissioner','hide admin','close admin','lock admin','exit admin'], run: ()=>{ if(state.adminVisible) tab('teams'); } },
     { label:'Week', example:'Week 34', re:/\bweek (\d{1,2})\b/, run: m=>{
         const why = needAdmin(); if(why) return why;
         const n = +m[1]; if(n < 1 || n > 34) return 'Weeks go from 1 to 34.';
@@ -3917,6 +3989,8 @@ if ('serviceWorker' in navigator) window.addEventListener('load', () => navigato
   ]});
 })();
 </script>
+<script src="/ghin-check.js?v=20261119b"></script>
+<script>try{GhinCheck.mount(document.getElementById('ghin-check-box'),{db:db,target:location.pathname.startsWith('/dev/')?'dev':'live'})}catch(e){console.warn(e)}</script>
 <!-- 💬 Feedback button (shared with the MSG App; words only; owners read it in MSG App Admin → Feedback) -->
 <script src="https://msg-golf.com/feedback-widget.js" defer></script>
 <script>
@@ -3928,6 +4002,7 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
+<script src="member-view.js?v=20261210b"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 <script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
 </html>
