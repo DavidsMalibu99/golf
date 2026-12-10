@@ -357,7 +357,24 @@
   }
 
   // ---------- actions ----------
-  window.mvTab = function (t) { tab = t; store.set('wns-mv-tab', t); openTeam = null; render(); var b = document.querySelector('#mv .mv-body'); if (b) b.scrollTop = 0; };
+  // During a round (David, Dec 10, 2026): opening the app, or tapping My Wednesday, goes straight to the
+  // live leaderboard with his group's scoring below it. "Back to My Wednesday" from there shows the card.
+  function inRoundNow() {
+    var name = me(), label = name ? myLabel(name) : null;
+    if (!roundState.active || !label || !roundState.scores || !roundState.scores[label]) return false;
+    var t = liveTeams().find(function (x) { return x.label === label; });
+    return !t || t.holesPlayed < 9;
+  }
+  var jumped = false;
+  function jumpToRound() {
+    if (jumped || !ready || !document.body.classList.contains('mv-on')) return;
+    jumped = true;
+    if (inRoundNow()) { tab = 'home'; store.set('wns-mv-tab', 'home'); mvScores(); }
+  }
+  window.mvTab = function (t) {
+    if (t === 'home' && tab === 'home' && inRoundNow()) { mvScores(); return; }
+    if (t === 'home' && inRoundNow()) { tab = t; store.set('wns-mv-tab', t); mvScores(); return; }
+    tab = t; store.set('wns-mv-tab', t); openTeam = null; render(); var b = document.querySelector('#mv .mv-body'); if (b) b.scrollTop = 0; };
   window.mvOpen = function (label) { openTeam = openTeam === label ? null : label; render(); };
   // View as… lasts for this visit only (David, Dec 10, 2026): every new open starts as you.
   window.mvAs = function (n) { viewAs = n || null; render(); };
@@ -397,7 +414,7 @@
     if (on) render();
     window.scrollTo(0, 0);
   };
-  window.mvRefresh = function () { ready = true; render(); };
+  window.mvRefresh = function () { ready = true; render(); jumpToRound(); };
 
   // ---------- setup ----------
   var css = '' +
@@ -499,6 +516,7 @@
     if (open) open.style.display = owner ? '' : 'none';
     var want = /[?&]member=1/.test(location.search) || !owner || store.get('wns-mv') === '1';
     mvShow(want);
+    jumpToRound();
   }
 
   setup();
