@@ -223,7 +223,7 @@
     var se = season(name);
     var place = r.place ? ord(r.place) : 'Played';
     return '<div class="mv-head"><span>TONIGHT</span></div>' +
-      '<div class="mv-who"><div class="mv-medal">' + place + '</div><div><b class="' + (r.won ? 'money' : '') + '">' + (r.won ? '+$' + r.won : r.place ? 'In the money' : 'Thanks for playing') + '</b><span>Week ' + wk() + ' results</span></div></div>' +
+      '<div class="mv-who"><div class="mv-medal' + (r.place ? '' : ' sm') + '">' + place + '</div><div><b class="' + (r.won ? 'money' : '') + '">' + (r.won ? '+$' + r.won : r.place ? 'In the money' : 'Thanks for playing') + '</b><span>Week ' + wk() + ' results</span></div></div>' +
       '<div class="mv-grid2">' + stat('+' + r.pts, 'season points') + stat(se.rank ? ord(se.rank) : '–', 'in the standings') + '</div>';
   }
 
@@ -446,7 +446,7 @@
     '.mv-big{font-size:22px;font-weight:800}' +
     '.mv-who{display:flex;align-items:center;gap:14px}.mv-who b{display:block;font-size:22px}.mv-who span{font-size:14px;color:#4a5848}.mv-who b.money{color:#1f6b45;font-size:30px}' +
     '.mv-av{width:56px;height:56px;border-radius:50%;background:#1b2a21;color:#e3c46c;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}' +
-    '.mv-medal{width:64px;height:64px;border-radius:50%;background:#c9a84c;color:#0f1d16;font-family:Georgia,serif;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}' +
+    '.mv-medal{width:64px;height:64px;border-radius:50%;background:#c9a84c;color:#0f1d16;font-family:Georgia,serif;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}.mv-medal.sm{font-size:13px;font-family:inherit;letter-spacing:.02em}' +
     '.mv-score{display:flex;align-items:baseline;gap:10px}.mv-score b{font-size:46px;line-height:1;font-weight:800}.mv-score b.under{color:#1f6b45}.mv-score b.over{color:#9b3426}.mv-score span{font-size:14px;color:#4a5848}' +
     '.mv-strip{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;text-align:center;font-size:12px}' +
     '.mv-hole{padding:6px 0;border-radius:8px;background:#ece4cf}.mv-hole b{display:block;font-size:15px}.mv-hole.under b{color:#1f6b45}.mv-hole.over b{color:#9b3426}' +
