@@ -371,14 +371,25 @@
     } else lockedSignupTap(name); // wait list on / off after noon
     setTimeout(render, 50);
   };
+  // Enter our scores (David, Dec 10, 2026): the Commissioner's Round screen in the dark green look, live
+  // leaderboard on top, and the player's own group already open below it (no group list to pick from).
   window.mvScores = function () {
+    var name = me(), label = name ? myLabel(name) : null, slot = label ? startSlot(label, roundState.weekNum || wk()) : null;
+    if (slot && typeof getGroupForStart === 'function' && getGroupForStart(slot) && _grp.groupHole !== slot) {
+      _grp.groupHole = slot; _grp.curHole = null; _grp.pending = {};
+      try { _grpRemember(slot); } catch (e) { /* storage blocked */ }
+    }
     mvShow(false, true);
-    var btn = Array.prototype.find.call(document.querySelectorAll('nav button'), function (b) { return /Live Scorecard/.test(b.textContent); });
+    document.body.classList.add('cmlook');
+    var btn = Array.prototype.find.call(document.querySelectorAll('nav button:not(.cm-hide)'), function (b) { return /Live Scorecard|Round/.test(b.textContent); });
     showPage('scorecard', btn);
+    if (typeof renderGroupEntry === 'function') renderGroupEntry();
+    window.scrollTo(0, 0);
   };
   // Show or hide the member view. Admins' choice is remembered on that phone.
   window.mvShow = function (on, forScores) {
     document.body.classList.toggle('mv-on', !!on);
+    if (on) document.body.classList.remove('cmlook');
     document.body.classList.toggle('mv-member', !isOwner());
     if (isOwner()) store.set('wns-mv', on ? '1' : '0');
     var back = document.getElementById('mv-back');
