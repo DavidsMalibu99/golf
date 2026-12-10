@@ -431,7 +431,10 @@
     if (on) render();
     window.scrollTo(0, 0);
   };
-  window.mvRefresh = function () { ready = true; render(); jumpToRound(); };
+  // the loading screen goes once we know who's signed in and the week's data is in (dev/app.html <head>)
+  var started = false;
+  function unwait() { if (started && ready) document.documentElement.classList.remove('mv-wait'); }
+  window.mvRefresh = function () { ready = true; render(); jumpToRound(); unwait(); };
 
   // ---------- setup ----------
   var css = '' +
@@ -537,6 +540,7 @@
     var want = /[?&]member=1/.test(location.search) || !owner || store.get('wns-mv') === '1';
     mvShow(want);
     jumpToRound();
+    started = true; unwait();
   }
 
   setup();

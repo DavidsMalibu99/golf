@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Loading screen (David, Dec 10, 2026): no flash of the classic page while the sign-in is checked -->
+<style>html.mv-wait body>*:not(#wns-gate){visibility:hidden!important}html.mv-wait body{background:#0f1f17!important}html.mv-wait::after{content:'';position:fixed;inset:0;background:#0f1f17 url(img/msg-logo.png) center/150px no-repeat;z-index:2147482000}</style>
+<script>document.documentElement.classList.add('mv-wait');setTimeout(function(){document.documentElement.classList.remove('mv-wait')},5000);</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2067,11 +2070,15 @@ function autoAssignHoles(labels, holesNeeded, isOdd, wk, sameHoleConstraints) {
       });
     }
 
-    // Score: violations are worse than repeats
-    const score = violations * 1000 + repeats;
+    // Then the starting holes (David, Dec 10, 2026): best hole for each group, so players don't keep
+    // starting on the same hole. Holes stay 1, 2, 3… with no gaps; the 3-team group stays on hole 1.
+    const placed = spreadStartHoles(asgn, wk, isOdd);
+
+    // Score: same-hole requests first, then repeat pairings, then starting on the same hole again
+    const score = violations * 1e7 + repeats * 1e5 + placed.cost;
     if (score < bestScore) {
       bestScore = score;
-      bestAssignment = asgn;
+      bestAssignment = placed.asgn;
       if (score === 0) break;
     }
   }
@@ -2080,6 +2087,62 @@ function autoAssignHoles(labels, holesNeeded, isOdd, wk, sameHoleConstraints) {
   return (bestAssignment || [])
     .map(hole => hole.filter(t => t !== undefined && t !== null && t !== ''))
     .filter(hole => hole.length > 0);
+}
+
+// Players in a hole's team labels ("Smith + Jones", "⛳ Brown (solo)") by last name
+function startHolePlayers(labels) {
+  const out = [];
+  (labels || []).forEach(l => String(l).replace(/^⛳\s*/, '').replace(/\s*\(solo\)\s*$/, '').split('+')
+    .map(x => x.trim()).filter(Boolean).forEach(x => out.push(x)));
+  return out;
+}
+// Where each player started in past weeks: { lastName: { week: holeIdx } }. Back 9 hole 10 counts as hole 1
+// (the saved list is by position, so it already does).
+function startHoleHistory(wk) {
+  const hist = {};
+  Object.keys(APP_HOLE_HISTORY).forEach(k => {
+    const w = Number(k);
+    if (!Number.isInteger(w) || w >= wk || !Array.isArray(APP_HOLE_HISTORY[k])) return;
+    APP_HOLE_HISTORY[k].forEach((teams, h) => startHolePlayers(teams).forEach(p => { (hist[p] = hist[p] || {})[w] = h; }));
+  });
+  return hist;
+}
+// Cost of a player starting on hole h: last week 100, 2–4 weeks ago 10, any other week this season 1.
+function startHoleCost(hist, player, h, wk) {
+  const weeks = hist[player]; if (!weeks) return 0;
+  let c = 0;
+  Object.keys(weeks).forEach(w => { if (weeks[w] !== h) return; const ago = wk - Number(w); c += ago === 1 ? 100 : ago <= 4 ? 10 : 1; });
+  return c;
+}
+function spreadStartHoles(asgn, wk, isOdd) {
+  const hist = startHoleHistory(wk);
+  const fixed = isOdd ? 1 : 0;                       // the 3-team group keeps hole 1
+  const groups = asgn.slice(fixed), n = groups.length;
+  const fixedCost = asgn.slice(0, fixed).reduce((a, g, h) => a + startHolePlayers(g).reduce((b, p) => b + startHoleCost(hist, p, h, wk), 0), 0);
+  if (n < 2 || !Object.keys(hist).length) return { asgn: asgn, cost: fixedCost };
+  const cost = groups.map(g => groups.map((_, j) => startHolePlayers(g).reduce((a, p) => a + startHoleCost(hist, p, j + fixed, wk), 0)));
+  // best match of groups to holes (exact, by subsets of holes; at most 9 holes)
+  const full = (1 << n) - 1, best = new Array(1 << n).fill(Infinity), pick = new Array(1 << n).fill(-1);
+  best[0] = 0;
+  for (let m = 0; m < full; m++) {
+    if (best[m] === Infinity) continue;
+    let g = 0; for (let x = m; x; x &= x - 1) g++;   // groups placed so far = holes used so far
+    for (let j = 0; j < n; j++) if (!(m & (1 << j))) {
+      const v = best[m] + cost[g][j], nm = m | (1 << j);
+      if (v < best[nm]) { best[nm] = v; pick[nm] = j; }
+    }
+  }
+  const out = asgn.slice(0, fixed).concat(new Array(n));
+  for (let m = full, g = n - 1; g >= 0; g--) { const j = pick[m]; out[j + fixed] = groups[g]; m &= ~(1 << j); }
+  return { asgn: out, cost: fixedCost + best[full] };
+}
+// Players starting on the same hole they started on last week (for the note above the hole list)
+function sameStartAsLastWeek(assignment, wk) {
+  const last = APP_HOLE_HISTORY[wk - 1]; if (!Array.isArray(last)) return [];
+  const prev = {}; last.forEach((teams, h) => startHolePlayers(teams).forEach(p => { prev[p] = h; }));
+  const out = [];
+  assignment.forEach((teams, h) => startHolePlayers(teams).forEach(p => { if (prev[p] === h) out.push(p); }));
+  return out;
 }
 
 function renderHoleAssignment(assignment, wk) {
@@ -2093,7 +2156,12 @@ function renderHoleAssignment(assignment, wk) {
   const statusMsg = totalRepeats === 0
     ? '<div style="color:#1b4332;font-size:12px;font-weight:600;margin-bottom:8px">✅ No repeat hole pairings — all fresh!</div>'
     : `<div style="color:#856404;font-size:12px;font-weight:600;margin-bottom:8px">⚠️ ${totalRepeats} hole${totalRepeats>1?'s have':'has'} a repeat pairing from the last 4 weeks.</div>`;
-  document.getElementById('hole-list').innerHTML = statusMsg + assignment.map((teams, hIdx) => {
+  const sameStart = sameStartAsLastWeek(assignment, wk);
+  const startMsg = !Array.isArray(APP_HOLE_HISTORY[wk - 1]) ? ''
+    : sameStart.length === 0
+      ? '<div style="color:#1b4332;font-size:12px;font-weight:600;margin-bottom:8px">✅ No one starts on the same hole as last week.</div>'
+      : `<div style="color:#856404;font-size:12px;font-weight:600;margin-bottom:8px">⚠️ Same starting hole as last week: ${sameStart.join(', ')}.</div>`;
+  document.getElementById('hole-list').innerHTML = statusMsg + startMsg + assignment.map((teams, hIdx) => {
     const badges = teams.map((t, tIdx) => {
       const isOvf = teams.length > 2 && tIdx === teams.length - 1;
       return `<div class="hole-team-badge${isOvf?' overflow':''}" data-team="${t}" draggable="true" ondragstart="holeDragStart(event)" ondragend="holeDragEnd(event)">${expandTeamLabel(t)}</div>`;
@@ -4228,7 +4296,7 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
-<script src="member-view.js?v=20261210l"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210m"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 <script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
 </html>
