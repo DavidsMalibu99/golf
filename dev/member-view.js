@@ -229,11 +229,13 @@
     return '<div class="mv-hero"><div class="mv-shade"></div><div class="mv-heroText row"><div><div class="mv-kicker">' + kicker + '</div><h1>' + title + '</h1></div><div class="mv-right">' + (right || '') + '</div></div></div>';
   }
 
+  // Classic board (David, Dec 10, 2026): he liked the classic live leaderboard, so it stays one tap away.
+  var classicBoard = '<button type="button" class="mv-classic" onclick="mvShow(false,true);showPage(\'scorecard\')">Show the classic board</button>';
   function pageLive(name) {
     var label = name ? myLabel(name) : null;
     var dateTxt = (APP_DATA.weekDates[(roundState.weekNum || wk()) - 1] || '');
     if (!roundState.active) {
-      return smallHero('Leaderboard', 'WEEK ' + wk(), '') + '<div class="mv-empty">No round is going right now.<br>Scores show here live once the round starts Wednesday at 5:30.</div>';
+      return smallHero('Leaderboard', 'WEEK ' + wk(), '') + '<div class="mv-empty">No round is going right now.<br>Scores show here live once the round starts Wednesday at 5:30.</div>' + classicBoard;
     }
     var teams = liveTeams();
     var html = smallHero('Leaderboard', '<span class="mv-dot"></span>LIVE · ' + esc(dateTxt), teams.length + ' teams<br>' + esc(roundState.nine === 'back' ? 'Back 9' : 'Front 9'));
@@ -250,7 +252,7 @@
       }
       html += '</button>';
     });
-    html += '</div><div class="mv-note light">Tap a team to see their scores hole by hole. Updates by itself.</div>';
+    html += '</div><div class="mv-note light">Tap a team to see their scores hole by hole. Updates by itself.</div>' + classicBoard;
     return html;
   }
 
@@ -366,6 +368,7 @@
 
   // ---------- setup ----------
   var css = '' +
+    '.mv-classic{display:block;margin:14px auto 4px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #c9a84c;background:transparent;color:#e3c46c;font:600 14px inherit;cursor:pointer}' +
     'body.mv-on{overflow:hidden;background:#0f1d16}' +
     'body.mv-on>*:not(#mv):not(#wns-gate):not(script):not(style){display:none!important}' +
     'body.mv-member>nav button:first-child{display:none}' +

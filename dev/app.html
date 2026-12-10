@@ -61,6 +61,11 @@ nav button:hover:not(.active){background:#ebebE6}
 .badge.ok{background:#d4edda;color:#155724}
 .solo-row{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff9ee;border-radius:7px;border:1px dashed #e0a000;font-size:12px;margin-top:6px}
 /* Admin */
+.cm-step{border-top:1px solid #e0d8c0;padding-top:10px;margin-top:10px}
+.cm-step-h{display:flex;align-items:center;gap:8px;font-weight:700;color:#1b4332;margin-bottom:8px;font-size:14px}
+.cm-n{width:24px;height:24px;border-radius:50%;background:#1b4332;color:#d4af37;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.cm-danger{margin-top:14px;border:1px dashed #c0392b;border-radius:10px;padding:10px 12px}
+.cm-danger summary{cursor:pointer;color:#c0392b;font-weight:600;font-size:13px}
 .admin-panel{background:#fffbee;border:1px solid #f0d888;border-radius:8px;padding:12px;margin-bottom:12px}
 .admin-panel h3{font-size:12px;font-weight:600;color:#7a5c00;margin-bottom:8px}
 .admin-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -245,47 +250,66 @@ body.yardage-open{overflow:hidden}
 <div id="page-teams" class="page active">
   <div class="admin-panel" id="admin-section">
     <h3>🏆 Commissioner</h3>
-    <div class="admin-row">
-      <label>Week #:</label>
-      <input type="number" id="week-num" min="1" max="34" value="1" onchange="onWeekNumInput()">
-      <label>Re-Roll #:</label>
-      <input type="number" id="reroll-num" min="1" max="99" value="1" oninput="saveAdmin()">
-      <button class="btn" onclick="generateTeams()">Generate Teams</button>
-      <button class="btn" onclick="showAddPlayer()" style="background:#2d6a4f">+ Add Player</button>
-      <button class="btn" onclick="openHcEditor()" style="background:#1a6b8a">🏌️ Index &amp; Tees</button>
-      <button class="btn" onclick="openRosterEditor()" style="background:#7a5c1e">👥 Players</button>
-      <button class="btn" onclick="resetFirebase()" style="background:#c0392b;margin-left:8px">🗑 Reset Firebase DB</button>
-    </div>
-    <div id="ghin-check-box"></div>
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <label style="font-size:12px;color:#555">Live Scorecard:</label>
-      <select id="nine-select" onchange="onNineSelect()" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px">
-        <option value="front">Front 9 (1–9)</option>
-        <option value="back">Back 9 (10–18)</option>
-      </select>
-      <button class="btn" id="start-round-btn" onclick="startRound()" style="background:#1a6b8a">🏌️ Start Round</button>
-      <button class="btn" id="end-round-btn" onclick="endRound()" style="background:#856404;display:none">🏁 End Round & Post Results</button>
-      <button class="btn" onclick="clearRound()" style="background:#888">🗑 Clear Round</button>
-      <button class="btn" onclick="archiveHoleScores()" style="background:#2d6a4f">💾 Archive Hole Scores</button>
-      <span id="round-status-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
+    <!-- Commissioner in steps (Dec 10, 2026): field, teams, round, then a separate danger zone. Same buttons and ids as before. -->
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">1</span>This week's field</div>
+      <div class="admin-row">
+        <label>Week #:</label>
+        <input type="number" id="week-num" min="1" max="34" value="1" onchange="onWeekNumInput()">
+        <button class="btn" onclick="showAddPlayer()" style="background:#2d6a4f">+ Add Player</button>
+        <button class="btn" onclick="openRosterEditor()" style="background:#7a5c1e">👥 Players</button>
+        <button class="btn" onclick="openHcEditor()" style="background:#1a6b8a">🏌️ Index &amp; Tees</button>
+      </div>
+      <div id="ghin-check-box"></div>
+      <p style="font-size:11px;color:#7a5c00;margin:6px 0 0">Tap a name below to add or drop a player. Tap any HCP badge to edit a handicap. Changes save automatically.</p>
     </div>
 
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <div style="width:100%">
-        <div style="font-size:12px;font-weight:600;color:#1b4332;margin-bottom:6px">🔒 Lock Pairs <span style="font-weight:400;color:#888">(must be teammates)</span></div>
-        <div id="lock-pairs-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
-        <button class="btn" onclick="addLockPair()" style="background:#2d6a4f;font-size:11px">+ Add Locked Pair</button>
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">2</span>Teams</div>
+      <div class="admin-row">
+        <label>Re-Roll #:</label>
+        <input type="number" id="reroll-num" min="1" max="99" value="1" oninput="saveAdmin()">
+        <button class="btn" onclick="generateTeams()">Generate Teams</button>
+      </div>
+      <div class="admin-row" style="margin-top:8px">
+        <div style="width:100%">
+          <div style="font-size:12px;font-weight:600;color:#1b4332;margin-bottom:6px">🔒 Lock Pairs <span style="font-weight:400;color:#888">(must be teammates)</span></div>
+          <div id="lock-pairs-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
+          <button class="btn" onclick="addLockPair()" style="background:#2d6a4f;font-size:11px">+ Add Locked Pair</button>
+        </div>
+      </div>
+      <div class="admin-row" style="margin-top:8px">
+        <div style="width:100%">
+          <div style="font-size:12px;font-weight:600;color:#1a6b8a;margin-bottom:6px">⛳ Same Hole Requests <span style="font-weight:400;color:#888">(same foursome, different teams)</span></div>
+          <div id="same-hole-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
+          <button class="btn" onclick="addSameHoleRequest()" style="background:#1a6b8a;font-size:11px">+ Add Same Hole Request</button>
+        </div>
       </div>
     </div>
 
-    <div class="admin-row" style="margin-top:8px;padding-top:8px;border-top:1px solid #e0d8c0">
-      <div style="width:100%">
-        <div style="font-size:12px;font-weight:600;color:#1a6b8a;margin-bottom:6px">⛳ Same Hole Requests <span style="font-weight:400;color:#888">(same foursome, different teams)</span></div>
-        <div id="same-hole-list" style="display:grid;gap:6px;margin-bottom:6px"></div>
-        <button class="btn" onclick="addSameHoleRequest()" style="background:#1a6b8a;font-size:11px">+ Add Same Hole Request</button>
+    <div class="cm-step">
+      <div class="cm-step-h"><span class="cm-n">3</span>The round</div>
+      <div class="admin-row">
+        <label style="font-size:12px;color:#555">Live Scorecard:</label>
+        <select id="nine-select" onchange="onNineSelect()" style="padding:6px 8px;border:1px solid #ccc;border-radius:6px;font-size:13px">
+          <option value="front">Front 9 (1–9)</option>
+          <option value="back">Back 9 (10–18)</option>
+        </select>
+        <button class="btn" id="start-round-btn" onclick="startRound()" style="background:#1a6b8a">🏌️ Start Round</button>
+        <button class="btn" id="end-round-btn" onclick="endRound()" style="background:#856404;display:none">🏁 End Round & Post Results</button>
+        <button class="btn" onclick="archiveHoleScores()" style="background:#2d6a4f">💾 Archive Hole Scores</button>
+        <span id="round-status-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
       </div>
+      <p style="font-size:11px;color:#666;margin:6px 0 0">Results: Enter Results tab. Who played with whom: Pairing History tab.</p>
     </div>
-    <p style="font-size:11px;color:#7a5c00;margin-top:6px">Tap any HCP badge to edit a player's handicap. Changes save automatically.</p>
+
+    <details class="cm-danger">
+      <summary>⚠️ Danger zone: clear round, reset database</summary>
+      <div class="admin-row" style="margin-top:8px">
+        <button class="btn" onclick="clearRound()" style="background:#888">🗑 Clear Round</button>
+        <button class="btn" onclick="resetFirebase()" style="background:#c0392b">🗑 Reset Firebase DB</button>
+      </div>
+    </details>
   </div>
 
   <div id="mode-banner" class="mode-banner rsvp">
@@ -4020,6 +4044,6 @@ window.addEventListener('load', function () {
   } });
 });
 </script>
-<script src="member-view.js?v=20261210"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210b"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
