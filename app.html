@@ -4031,109 +4031,114 @@ window.addEventListener('load', function () {
      leaderboard, yearly points, weekly results). The old screens' parts are moved, not copied, so every
      button and id works as before. Players never see this page: they get the member view. -->
 <style>
-body.cm:not(.mv-on){background:#0f1d16;color:#f4efe2}
-body.cm:not(.mv-on) header{background:#0f1d16;border-bottom:1px solid #23392d;box-shadow:none}
-body.cm:not(.mv-on) nav{background:#13241b;border-bottom:1px solid #23392d;position:sticky;top:0;z-index:50;padding:8px 10px}
-body.cm:not(.mv-on) nav button{color:#b9b29d;font-size:14px;font-weight:600;padding:8px 14px}
-body.cm:not(.mv-on) nav button.active{background:#c9a84c;color:#0f1d16}
-body.cm:not(.mv-on) nav button:hover:not(.active){background:#1a2c22}
-body.cm:not(.mv-on) nav button.cm-hide{display:none}
-body.cm:not(.mv-on) .page{max-width:1000px}
-body.cm:not(.mv-on) .card,body.cm:not(.mv-on) .admin-panel{background:#1a2c22!important;border:1px solid #23392d!important;color:#f4efe2;border-radius:16px}
-body.cm:not(.mv-on) .card-title,body.cm:not(.mv-on) .cm-step-h,body.cm:not(.mv-on) .admin-panel h3,body.cm:not(.mv-on) .ph-wk h4,body.cm:not(.mv-on) .modal-box h3{color:#e3c46c!important}
-body.cm:not(.mv-on) .admin-panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
-body.cm:not(.mv-on) .cm-step{border-top-color:#23392d}
-body.cm:not(.mv-on) .cm-step:first-of-type{border-top:0;margin-top:0;padding-top:0}
-body.cm:not(.mv-on) .cm-n{background:#c9a84c;color:#0f1d16}
-body.cm:not(.mv-on) .admin-row label,body.cm:not(.mv-on) label{color:#b9b29d!important}
-body.cm:not(.mv-on) input,body.cm:not(.mv-on) select{background:#0f1d16!important;color:#f4efe2!important;border:1px solid #3a5446!important;border-radius:8px!important}
-body.cm:not(.mv-on) .btn{background:#2d6a4f!important;color:#f4efe2!important;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;min-height:38px}
-body.cm:not(.mv-on) .btn.cm-main,body.cm:not(.mv-on) #start-round-btn,body.cm:not(.mv-on) #end-round-btn{background:#c9a84c!important;color:#0f1d16!important;font-weight:800}
-body.cm:not(.mv-on) .btn.gray{background:#3a4a41!important}
-body.cm:not(.mv-on) .cm-danger{border-color:#8a2a22}
-body.cm:not(.mv-on) .cm-danger summary{color:#f0a49a}
-body.cm:not(.mv-on) .cm-danger .btn{background:#8a2a22!important}
-body.cm:not(.mv-on) p,body.cm:not(.mv-on) .empty,body.cm:not(.mv-on) .team-hcp,body.cm:not(.mv-on) .stat-box .lbl,body.cm:not(.mv-on) .res-place-label{color:#b9b29d}
-body.cm:not(.mv-on) [style*="color:#888"],body.cm:not(.mv-on) [style*="color:#666"],body.cm:not(.mv-on) [style*="color:#555"],body.cm:not(.mv-on) [style*="color:#999"]{color:#b9b29d!important}
-body.cm:not(.mv-on) [style*="color:#1b4332"],body.cm:not(.mv-on) [style*="color:#1a6b8a"],body.cm:not(.mv-on) [style*="color:#7a5c00"]{color:#e3c46c!important}
-body.cm:not(.mv-on) [style*="background:#fff"],body.cm:not(.mv-on) [style*="background: #fff"],body.cm:not(.mv-on) [style*="background:#fffbee"],body.cm:not(.mv-on) [style*="background:#fff8e1"],body.cm:not(.mv-on) [style*="background:#f8f8f4"]{background:#13241b!important;color:#f4efe2}
-body.cm:not(.mv-on) #ghin-check-box>*{background:#13241b!important;border-color:#23392d!important;color:#f4efe2}
-body.cm:not(.mv-on) .count-bar,body.cm:not(.mv-on) .stat-box{background:#13241b;color:#f4efe2}
-body.cm:not(.mv-on) .count-bar strong,body.cm:not(.mv-on) .stat-box .num{color:#e3c46c}
-body.cm:not(.mv-on) .team-row,body.cm:not(.mv-on) .solo-row{background:#13241b;border-color:#23392d;color:#f4efe2}
-body.cm:not(.mv-on) .team-num{background:#c9a84c;color:#0f1d16}
-body.cm:not(.mv-on) .ph-pair{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) table th{background:#13241b;color:#e3c46c}
-body.cm:not(.mv-on) table td{border-bottom-color:#23392d;color:#f4efe2}
-body.cm:not(.mv-on) tr:hover td{background:#13241b}
-body.cm:not(.mv-on) .cp{color:#f4efe2}
-body.cm:not(.mv-on) .c1{color:#e3c46c}
-body.cm:not(.mv-on) .c2{color:#cfd6cf}
-body.cm:not(.mv-on) .c3{color:#e0a37c}
-body.cm:not(.mv-on) .res-place-row{border-color:#23392d}
-body.cm:not(.mv-on) .res-player-btn{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) .mode-banner{background:#1a2c22!important;border:1px solid #c9a84c!important;color:#f4efe2;border-radius:16px}
-body.cm:not(.mv-on) .mode-banner .mode-title{color:#e3c46c}
-body.cm:not(.mv-on) .mode-banner .mode-sub{color:#cfd6cf}
-body.cm:not(.mv-on) .countdown{background:#c9a84c!important;color:#0f1d16!important}
-body.cm:not(.mv-on) .modal-box{background:#1a2c22;color:#f4efe2;border:1px solid #c9a84c}
-body.cm:not(.mv-on) .modal-overlay>div{background:#1a2c22!important;color:#f4efe2}
-body.cm:not(.mv-on) footer,body.cm:not(.mv-on) .site-foot{color:#8f9a8f}
+body:is(.cm,.cmlook):not(.mv-on){background:#0f1d16;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) header{background:#0f1d16;border-bottom:1px solid #23392d;box-shadow:none}
+body:is(.cm,.cmlook):not(.mv-on) nav{background:#13241b;border-bottom:1px solid #23392d;position:sticky;top:0;z-index:50;padding:8px 10px}
+body:is(.cm,.cmlook):not(.mv-on) nav button{color:#b9b29d;font-size:14px;font-weight:600;padding:8px 14px}
+body:is(.cm,.cmlook):not(.mv-on) nav button.active{background:#c9a84c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) nav button:hover:not(.active){background:#1a2c22}
+body:is(.cm,.cmlook):not(.mv-on) nav button.cm-hide{display:none}
+body:is(.cm,.cmlook):not(.mv-on) .page{max-width:1000px}
+body:is(.cm,.cmlook):not(.mv-on) .card,body:is(.cm,.cmlook):not(.mv-on) .admin-panel{background:#1a2c22!important;border:1px solid #23392d!important;color:#f4efe2;border-radius:16px}
+body:is(.cm,.cmlook):not(.mv-on) .card-title,body:is(.cm,.cmlook):not(.mv-on) .cm-step-h,body:is(.cm,.cmlook):not(.mv-on) .admin-panel h3,body:is(.cm,.cmlook):not(.mv-on) .ph-wk h4,body:is(.cm,.cmlook):not(.mv-on) .modal-box h3{color:#e3c46c!important}
+body:is(.cm,.cmlook):not(.mv-on) .admin-panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+body:is(.cm,.cmlook):not(.mv-on) .cm-step{border-top-color:#23392d}
+body:is(.cm,.cmlook):not(.mv-on) .cm-step:first-of-type{border-top:0;margin-top:0;padding-top:0}
+body:is(.cm,.cmlook):not(.mv-on) .cm-n{background:#c9a84c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) .admin-row label,body:is(.cm,.cmlook):not(.mv-on) label{color:#b9b29d!important}
+body:is(.cm,.cmlook):not(.mv-on) input,body:is(.cm,.cmlook):not(.mv-on) select{background:#0f1d16!important;color:#f4efe2!important;border:1px solid #3a5446!important;border-radius:8px!important}
+body:is(.cm,.cmlook):not(.mv-on) .btn{background:#2d6a4f!important;color:#f4efe2!important;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;min-height:38px}
+body:is(.cm,.cmlook):not(.mv-on) .btn.cm-main,body:is(.cm,.cmlook):not(.mv-on) #start-round-btn,body:is(.cm,.cmlook):not(.mv-on) #end-round-btn{background:#c9a84c!important;color:#0f1d16!important;font-weight:800}
+body:is(.cm,.cmlook):not(.mv-on) .btn.gray{background:#3a4a41!important}
+body:is(.cm,.cmlook):not(.mv-on) .cm-danger{border-color:#8a2a22}
+body:is(.cm,.cmlook):not(.mv-on) .cm-danger summary{color:#f0a49a}
+body:is(.cm,.cmlook):not(.mv-on) .cm-danger .btn{background:#8a2a22!important}
+body:is(.cm,.cmlook):not(.mv-on) p,body:is(.cm,.cmlook):not(.mv-on) .empty,body:is(.cm,.cmlook):not(.mv-on) .team-hcp,body:is(.cm,.cmlook):not(.mv-on) .stat-box .lbl,body:is(.cm,.cmlook):not(.mv-on) .res-place-label{color:#b9b29d}
+body:is(.cm,.cmlook):not(.mv-on) [style*="color:#888"],body:is(.cm,.cmlook):not(.mv-on) [style*="color:#666"],body:is(.cm,.cmlook):not(.mv-on) [style*="color:#555"],body:is(.cm,.cmlook):not(.mv-on) [style*="color:#999"]{color:#b9b29d!important}
+body:is(.cm,.cmlook):not(.mv-on) [style*="color:#1b4332"],body:is(.cm,.cmlook):not(.mv-on) [style*="color:#1a6b8a"],body:is(.cm,.cmlook):not(.mv-on) [style*="color:#7a5c00"]{color:#e3c46c!important}
+body:is(.cm,.cmlook):not(.mv-on) [style*="background:#fff"],body:is(.cm,.cmlook):not(.mv-on) [style*="background: #fff"],body:is(.cm,.cmlook):not(.mv-on) [style*="background:#fffbee"],body:is(.cm,.cmlook):not(.mv-on) [style*="background:#fff8e1"],body:is(.cm,.cmlook):not(.mv-on) [style*="background:#f8f8f4"]{background:#13241b!important;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) #ghin-check-box>*{background:#13241b!important;border-color:#23392d!important;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .count-bar,body:is(.cm,.cmlook):not(.mv-on) .stat-box{background:#13241b;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .count-bar strong,body:is(.cm,.cmlook):not(.mv-on) .stat-box .num{color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .team-row,body:is(.cm,.cmlook):not(.mv-on) .solo-row{background:#13241b;border-color:#23392d;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .team-num{background:#c9a84c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) .ph-pair{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) table th{background:#13241b;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) table td{border-bottom-color:#23392d;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) tr:hover td{background:#13241b}
+body:is(.cm,.cmlook):not(.mv-on) .cp{color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .c1{color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .c2{color:#cfd6cf}
+body:is(.cm,.cmlook):not(.mv-on) .c3{color:#e0a37c}
+body:is(.cm,.cmlook):not(.mv-on) .res-place-row{border-color:#23392d}
+body:is(.cm,.cmlook):not(.mv-on) .res-player-btn{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .mode-banner{background:#1a2c22!important;border:1px solid #c9a84c!important;color:#f4efe2;border-radius:16px}
+body:is(.cm,.cmlook):not(.mv-on) .mode-banner .mode-title{color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .mode-banner .mode-sub{color:#cfd6cf}
+body:is(.cm,.cmlook):not(.mv-on) .countdown{background:#c9a84c!important;color:#0f1d16!important}
+body:is(.cm,.cmlook):not(.mv-on) .modal-box{background:#1a2c22;color:#f4efe2;border:1px solid #c9a84c}
+body:is(.cm,.cmlook):not(.mv-on) .modal-overlay>div{background:#1a2c22!important;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) footer,body:is(.cm,.cmlook):not(.mv-on) .site-foot{color:#8f9a8f}
 /* Field: the roster as a list with a search box, in place of the photo cards */
 .cm-only{display:none}
-body.cm:not(.mv-on) .cm-only{display:block}
-body.cm:not(.mv-on) #cm-search{width:100%;max-width:none;padding:12px 14px!important;font-size:16px;margin-bottom:10px}
-body.cm:not(.mv-on) #player-grid.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
-body.cm:not(.mv-on) #player-grid .player-card{flex-direction:row;align-items:center;text-align:left;padding:8px 12px;gap:10px;background:#13241b;border:1px solid #23392d;border-radius:12px;min-height:52px}
-body.cm:not(.mv-on) #player-grid .player-card .toggle{position:static;order:3;margin-left:auto;width:30px;height:30px;font-size:14px;background:#23392d;color:#b9b29d}
-body.cm:not(.mv-on) #player-grid .player-card.playing{background:#1f3a2a;border-color:#c9a84c}
-body.cm:not(.mv-on) #player-grid .player-card.playing .toggle{background:#c9a84c;color:#0f1d16}
-body.cm:not(.mv-on) #player-grid .player-card.waitlist{border-color:#e0a37c}
-body.cm:not(.mv-on) #player-grid .player-card.waitlist .toggle{background:#e0a37c;color:#0f1d16}
-body.cm:not(.mv-on) #player-grid .player-card .msg-av{width:36px!important;height:36px!important;font-size:14px!important;flex-shrink:0}
-body.cm:not(.mv-on) #player-grid .pinfo{align-items:flex-start;width:auto;flex:1;min-width:0}
-body.cm:not(.mv-on) #player-grid .pmeta{justify-content:flex-start}
-body.cm:not(.mv-on) #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
-body.cm:not(.mv-on) .hcp-badge{background:#23392d;color:#e3c46c}
-body.cm:not(.mv-on) #player-grid .player-card.cm-hidden{display:none}
-body.cm:not(.mv-on) #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
+body:is(.cm,.cmlook):not(.mv-on) .cm-only{display:block}
+body:is(.cm,.cmlook):not(.mv-on) #cm-search{width:100%;max-width:none;padding:12px 14px!important;font-size:16px;margin-bottom:10px}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card{flex-direction:row;align-items:center;text-align:left;padding:8px 12px;gap:10px;background:#13241b;border:1px solid #23392d;border-radius:12px;min-height:52px}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card .toggle{position:static;order:3;margin-left:auto;width:30px;height:30px;font-size:14px;background:#23392d;color:#b9b29d}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.playing{background:#1f3a2a;border-color:#c9a84c}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.playing .toggle{background:#c9a84c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.waitlist{border-color:#e0a37c}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.waitlist .toggle{background:#e0a37c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card .msg-av{width:36px!important;height:36px!important;font-size:14px!important;flex-shrink:0}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .pinfo{align-items:flex-start;width:auto;flex:1;min-width:0}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .pmeta{justify-content:flex-start}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .hcp-badge{background:#23392d;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.cm-hidden{display:none}
+body:is(.cm,.cmlook):not(.mv-on) #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
 .cm-new{display:none}
-body.cm:not(.mv-on) .cm-new{display:inline}
-body.cm:not(.mv-on) .cm-old{display:none}
-body.cm:not(.mv-on) .res-place-label{background:#13241b!important;color:#e3c46c!important}
-body.cm:not(.mv-on) .cm-zero{display:none}
-body.cm:not(.mv-on) .hole-row,body.cm:not(.mv-on) .lock-row,body.cm:not(.mv-on) .same-hole-row{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) .hole-row.drag-over{background:#1f3a2a;border-color:#c9a84c}
-body.cm:not(.mv-on) .hole-num{background:#c9a84c;color:#0f1d16}
-body.cm:not(.mv-on) .hole-team-badge{background:#1f3a2a;border-color:#3a5446;color:#f4efe2;font-size:13px;padding:6px 10px}
-body.cm:not(.mv-on) .hole-team-badge.overflow{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
-body.cm:not(.mv-on) .badge.warn,body.cm:not(.mv-on) [style*="background:#fff3cd"]{background:#3a2f12!important;color:#e3c46c!important}
-body.cm:not(.mv-on) .sc-live-row{background:#13241b;border-color:#23392d;color:#f4efe2}
-body.cm:not(.mv-on) .sc-live-row.leader{background:#1f3a2a;border-color:#c9a84c}
-body.cm:not(.mv-on) .sc-score-chip{background:#1f3a2a;border-color:#3a5446;color:#7fd49a}
-body.cm:not(.mv-on) .sc-score-chip.over{background:#3a1f1c;border-color:#8a2a22;color:#f0a49a}
-body.cm:not(.mv-on) .sc-score-chip.even{background:#1a2c22;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) .grp-pick,body.cm:not(.mv-on) .sc-hole-cell,body.cm:not(.mv-on) .sc-hole-cell.at-par{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) .sc-hole-cell.under-par{background:#1f3a2a;border-color:#7fd49a}
-body.cm:not(.mv-on) .sc-hole-cell.over-par{background:#3a1f1c;border-color:#8a2a22}
-body.cm:not(.mv-on) .grp-strip button,body.cm:not(.mv-on) .grp-nav button{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm:not(.mv-on) .grp-strip button.part{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
-body.cm:not(.mv-on) .grp-beta,body.cm:not(.mv-on) .grp-post.saved,body.cm:not(.mv-on) .post-btn.posted-state{background:#1f3a2a;color:#f4efe2;border-color:#3a5446}
-body.cm:not(.mv-on) .grp-pick .gp-name{color:#e3c46c}body.cm:not(.mv-on) .grp-pick .gp-teams{color:#f4efe2}body.cm:not(.mv-on) .grp-pick .gp-prog{color:#b9b29d}body.cm:not(.mv-on) .grp-pick:hover{border-color:#c9a84c}
-body.cm:not(.mv-on) .grp-bar .gb-name{color:#e3c46c}body.cm:not(.mv-on) .grp-ctrl .gv{color:#f4efe2}body.cm:not(.mv-on) .grp-ctrl .gv.under{color:#7fd49a;background:#1f3a2a}body.cm:not(.mv-on) .grp-ctrl .gv.over{color:#f0a49a;background:#3a1f1c}body.cm:not(.mv-on) .grp-strip button.done{background:#1f3a2a;border-color:#7fd49a;color:#7fd49a}
-body.cm:not(.mv-on) .gh-yds{background:#1f3a2a;color:#e3c46c}
-body.cm:not(.mv-on) .grp-ctrl button.minus,body.cm:not(.mv-on) .sc-hole-cell .hctrl button.minus{background:#3a1f1c;color:#f0a49a}
-body.cm:not(.mv-on) .grp-ctrl button.plus,body.cm:not(.mv-on) .sc-hole-cell .hctrl button.plus{background:#1f3a2a;color:#7fd49a}
-body.cm:not(.mv-on) .play-better td,body.cm:not(.mv-on) .play-better-live{background:#3a2f12!important;color:#e3c46c}
-body.cm:not(.mv-on) .res-player-btn.sel-1{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
-body.cm:not(.mv-on) .res-player-btn.sel-2{background:#2a3330;border-color:#b9b29d;color:#f4efe2}
-body.cm:not(.mv-on) .res-player-btn.sel-3{background:#3a2a1f;border-color:#e0a37c;color:#e0a37c}
-body.cm:not(.mv-on) .toggle{background:#23392d;color:#b9b29d}
-body.cm:not(.mv-on) .hc-tee{background:#0f1d16;color:#f4efe2;border-color:#3a5446}
-body.cm:not(.mv-on) .hc-tee:disabled{background:#13241b;color:#f4efe2}
-body.cm:not(.mv-on) .mode-banner.rsvp,body.cm:not(.mv-on) .mode-banner.live{background:#1a2c22;border-color:#c9a84c}
-@media (max-width:600px){body.cm:not(.mv-on) header .hdr-top{display:none}body.cm:not(.mv-on) header h1{font-size:15px}body.cm:not(.mv-on) header .sub{display:none}}
-body.cm:not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
+body:is(.cm,.cmlook):not(.mv-on) .cm-new{display:inline}
+body:is(.cm,.cmlook):not(.mv-on) .cm-old{display:none}
+body:is(.cm,.cmlook):not(.mv-on) .res-place-label{background:#13241b!important;color:#e3c46c!important}
+body:is(.cm,.cmlook):not(.mv-on) .cm-zero{display:none}
+body:is(.cm,.cmlook):not(.mv-on) .hole-row,body:is(.cm,.cmlook):not(.mv-on) .lock-row,body:is(.cm,.cmlook):not(.mv-on) .same-hole-row{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .hole-row.drag-over{background:#1f3a2a;border-color:#c9a84c}
+body:is(.cm,.cmlook):not(.mv-on) .hole-num{background:#c9a84c;color:#0f1d16}
+body:is(.cm,.cmlook):not(.mv-on) .hole-team-badge{background:#1f3a2a;border-color:#3a5446;color:#f4efe2;font-size:13px;padding:6px 10px}
+body:is(.cm,.cmlook):not(.mv-on) .hole-team-badge.overflow{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .badge.warn,body:is(.cm,.cmlook):not(.mv-on) [style*="background:#fff3cd"]{background:#3a2f12!important;color:#e3c46c!important}
+body:is(.cm,.cmlook):not(.mv-on) .sc-live-row{background:#13241b;border-color:#23392d;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .sc-live-row.leader{background:#1f3a2a;border-color:#c9a84c}
+body:is(.cm,.cmlook):not(.mv-on) .sc-score-chip{background:#1f3a2a;border-color:#3a5446;color:#7fd49a}
+body:is(.cm,.cmlook):not(.mv-on) .sc-score-chip.over{background:#3a1f1c;border-color:#8a2a22;color:#f0a49a}
+body:is(.cm,.cmlook):not(.mv-on) .sc-score-chip.even{background:#1a2c22;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .grp-pick,body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell,body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell.at-par{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell.under-par{background:#1f3a2a;border-color:#7fd49a}
+body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell.over-par{background:#3a1f1c;border-color:#8a2a22}
+body:is(.cm,.cmlook):not(.mv-on) .grp-strip button,body:is(.cm,.cmlook):not(.mv-on) .grp-nav button{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .grp-strip button.part{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .grp-beta,body:is(.cm,.cmlook):not(.mv-on) .grp-post.saved,body:is(.cm,.cmlook):not(.mv-on) .post-btn.posted-state{background:#1f3a2a;color:#f4efe2;border-color:#3a5446}
+body:is(.cm,.cmlook):not(.mv-on) .grp-pick .gp-name{color:#e3c46c}body:is(.cm,.cmlook):not(.mv-on) .grp-pick .gp-teams{color:#f4efe2}body:is(.cm,.cmlook):not(.mv-on) .grp-pick .gp-prog{color:#b9b29d}body:is(.cm,.cmlook):not(.mv-on) .grp-pick:hover{border-color:#c9a84c}
+body:is(.cm,.cmlook):not(.mv-on) .grp-bar .gb-name{color:#e3c46c}body:is(.cm,.cmlook):not(.mv-on) .grp-ctrl .gv{color:#f4efe2}body:is(.cm,.cmlook):not(.mv-on) .grp-ctrl .gv.under{color:#7fd49a;background:#1f3a2a}body:is(.cm,.cmlook):not(.mv-on) .grp-ctrl .gv.over{color:#f0a49a;background:#3a1f1c}body:is(.cm,.cmlook):not(.mv-on) .grp-strip button.done{background:#1f3a2a;border-color:#7fd49a;color:#7fd49a}
+body:is(.cm,.cmlook):not(.mv-on) .gh-yds{background:#1f3a2a;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .grp-ctrl button.minus,body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell .hctrl button.minus{background:#3a1f1c;color:#f0a49a}
+body:is(.cm,.cmlook):not(.mv-on) .grp-ctrl button.plus,body:is(.cm,.cmlook):not(.mv-on) .sc-hole-cell .hctrl button.plus{background:#1f3a2a;color:#7fd49a}
+body:is(.cm,.cmlook):not(.mv-on) .play-better td,body:is(.cm,.cmlook):not(.mv-on) .play-better-live{background:#3a2f12!important;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .res-player-btn.sel-1{background:#3a2f12;border-color:#c9a84c;color:#e3c46c}
+body:is(.cm,.cmlook):not(.mv-on) .res-player-btn.sel-2{background:#2a3330;border-color:#b9b29d;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .res-player-btn.sel-3{background:#3a2a1f;border-color:#e0a37c;color:#e0a37c}
+body:is(.cm,.cmlook):not(.mv-on) .toggle{background:#23392d;color:#b9b29d}
+body:is(.cm,.cmlook):not(.mv-on) .hc-tee{background:#0f1d16;color:#f4efe2;border-color:#3a5446}
+body:is(.cm,.cmlook):not(.mv-on) .hc-tee:disabled{background:#13241b;color:#f4efe2}
+body:is(.cm,.cmlook):not(.mv-on) .mode-banner.rsvp,body:is(.cm,.cmlook):not(.mv-on) .mode-banner.live{background:#1a2c22;border-color:#c9a84c}
+@media (max-width:600px){body:is(.cm,.cmlook):not(.mv-on) header .hdr-top{display:none}body:is(.cm,.cmlook):not(.mv-on) header h1{font-size:15px}body:is(.cm,.cmlook):not(.mv-on) header .sub{display:none}}
+body:is(.cm,.cmlook):not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
+/* A player's Enter our scores screen (body.cmlook, not Commissioner): same look, none of the Commissioner parts */
+body.cmlook:not(.cm) .cm-only{display:none!important}
+body.cmlook:not(.cm) .cm-new{display:none}
+body.cmlook:not(.cm) nav{display:none}
+body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 </style>
 <div id="page-cteams" class="page"></div>
 <div id="page-season" class="page"></div>
@@ -4222,7 +4227,7 @@ body.cm:not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
 })();
 </script>
 
-<script src="member-view.js?v=20261210f"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210g"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 <script src="https://msg-golf.com/count.js" defer></script><!-- visitor counter: msg-golf.com → Admin → Visitors -->
 </body>
 </html>
