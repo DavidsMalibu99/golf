@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Loading screen (David, Dec 10, 2026): no flash of the classic page while the sign-in is checked -->
+<style>html.mv-wait body>*:not(#wns-gate){visibility:hidden!important}html.mv-wait body{background:#0f1f17!important}html.mv-wait::after{content:'';position:fixed;inset:0;background:#0f1f17 url(img/msg-logo.png) center/150px no-repeat;z-index:2147482000}</style>
+<script>document.documentElement.classList.add('mv-wait');setTimeout(function(){document.documentElement.classList.remove('mv-wait')},5000);</script>
 <meta name="robots" content="noindex">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4270,6 +4273,6 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
-<script src="member-view.js?v=20261210l"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
+<script src="member-view.js?v=20261210m"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
