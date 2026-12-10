@@ -350,6 +350,7 @@ body.yardage-open{overflow:hidden}
     <div style="font-size:11px;color:#888;margin-bottom:10px">Drag a team name onto a different hole row to swap assignments manually.</div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <button class="btn" onclick="saveHoles()" style="background:#1a6b8a">💾 Save Hole Assignments</button>
+      <button class="btn" onclick="wnsPrintScorecards()" style="background:#2d6a4f">🖨 Print scorecards</button>
       <span id="save-holes-msg" style="font-size:12px;color:#1a6b8a;font-weight:600"></span>
     </div>
   </div>
@@ -2949,7 +2950,9 @@ function renderGroupEntry() {
       <button onclick="stepGroupHole(-1)">◀ Hole ${order[(pos + 8) % 9] + HOLE_OFFSET}</button>
       <button onclick="stepGroupHole(1)">Hole ${order[(pos + 1) % 9] + HOLE_OFFSET} ▶</button>
     </div>
-    <div class="grp-msg" id="grp-msg"></div>`;
+    <div class="grp-msg" id="grp-msg"></div>
+    ${typeof wnsCardBox === 'function' ? wnsCardBox(g) : ''}`;
+  if (typeof wnsCardsRefresh === 'function') wnsCardsRefresh();
 }
 
 function pickScoreGroup(h) {
@@ -4340,6 +4343,7 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
+<script src="scorecards.js?v=20261210a"></script><!-- printed scorecards + AI scorecard check -->
 <script src="member-view.js?v=20261210n"></script><!-- member view: My Wednesday, Live, This Week, Season, Rules -->
 </body>
 </html>
