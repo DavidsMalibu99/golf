@@ -68,6 +68,23 @@
     return null;
   }
   var holeNo = function (slot) { return slot + (HOLE_OFFSET || 0); };
+  // The other team(s) starting on the same hole: the rest of the foursome (David, Dec 10, 2026: often one
+  // team keeps score in the app and the other on the paper card, so players need to see who's with them).
+  function groupMates(label, week) {
+    var h = APP_HOLE_HISTORY[week || wk()], s = startSlot(label, week);
+    if (!Array.isArray(h) || !s) return [];
+    var parts = label.replace(/^⛳\s*/, '').replace(/\s*\(solo\)$/, '').split(' + ');
+    return (h[s - 1] || []).filter(function (t) {
+      return !(t === label || parts.every(function (p) { return t.indexOf(p) >= 0; }));
+    }).map(function (t) { return (typeof expandTeamLabel === 'function' ? expandTeamLabel(t) : t).replace(/ \+ /g, ' & '); });
+  }
+  function groupLine(label) {
+    var mates = groupMates(label), s = startSlot(label);
+    var parts = [];
+    if (mates.length) parts.push('Playing with <b>' + esc(mates.join(', ')) + '</b>');
+    if (s) parts.push('started on hole ' + holeNo(s));
+    return parts.length ? '<div class="mv-group">' + parts.join(' · ') + '</div>' : '';
+  }
   function teamHcp(names) { var t = 0; names.forEach(function (n) { var h = Number(getHcp(n)); if (!isNaN(h)) t += h; }); return Math.round(t); }
 
   // Every team in the live round, best first, with place, thru and the hole they are on now.
@@ -177,6 +194,7 @@
     }
     h += '<div class="mv-grid3">' + stat(s ? holeNo(s) : '–', 'start hole') + stat(teamHcp(pair), 'team HCP') + stat('5:30', 'tee off') + '</div>';
     if (!s) h += '<div class="mv-note">Starting holes aren’t assigned yet.</div>';
+    else h += groupLine(label);
     return h;
   }
 
@@ -192,8 +210,10 @@
       strip += '<div class="mv-hole ' + cls + '">' + holeNo(slot) + '<b>' + (v == null ? '–' : v) + '</b></div>';
     }
     var started = t.holesPlayed > 0;
+    var pair = myPair(name) || labelNames(label);
     return '<div class="mv-head"><span>YOUR TEAM · ' + (t.holesPlayed >= 9 ? 'FINISHED' : 'THRU ' + t.holesPlayed) + '</span>' +
       '<button type="button" class="mv-mini" onclick="mvTab(\'live\')">' + (started ? esc(ord(parseInt(String(t.pos).replace('T', ''), 10) || 0)) + ' of ' + teams.length + ' · ' : '') + 'Leaderboard ›</button></div>' +
+      '<div class="mv-team">' + esc(pair.join(' & ')) + '</div>' + groupLine(label) +
       '<div class="mv-score"><b class="' + (t.diff < 0 ? 'under' : t.diff > 0 ? 'over' : '') + '">' + (started ? fmt(t.diff) : 'E') + '</b><span>to par' + (lead && lead.label !== label ? ' · leaders ' + fmt(lead.diff) : '') + '</span></div>' +
       '<div class="mv-strip">' + strip + '</div>' +
       (t.holesPlayed < 9 ? '<button type="button" class="mv-btn" onclick="mvScores()">Enter our scores</button>' : '');
@@ -370,6 +390,8 @@
 
   // ---------- setup ----------
   var css = '' +
+    '.mv-team{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 4px}' +
+    '.mv-group{font-size:14px;line-height:1.4;color:#5b5a4e;margin-bottom:8px}.mv-group b{color:#1c2b22}' +
     '.mv-classic{display:block;margin:14px auto 4px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #c9a84c;background:transparent;color:#e3c46c;font:600 14px inherit;cursor:pointer}' +
     'body.mv-on{overflow:hidden;background:#0f1d16}' +
     'body.mv-on>*:not(#mv):not(#wns-gate):not(script):not(style){display:none!important}' +
