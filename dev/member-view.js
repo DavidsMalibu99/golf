@@ -338,7 +338,7 @@
     else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season') {
       body = smallHero('Welcome', 'WEDNESDAY NIGHT SCRAMBLE', '') + '<div class="mv-empty">We couldn’t match your sign-in to a player on the league list' + (window.WNSAuth && WNSAuth.name ? ' (' + esc(WNSAuth.name) + ')' : '') + '. Ask David, Karey or Clint to check your name in the Players list.</div>';
     } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : pageHome(name);
-    var top = '<div class="mv-top"><span class="brand">MONEY SHOTS GOLF · DEV</span><span class="acts">';
+    var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · WEDNESDAY NIGHT SCRAMBLE · DEV</span><span class="acts">';
     if (isOwner()) {
       top += '<select class="mv-as" onchange="mvAs(this.value)" aria-label="View as player"><option value="">View as…</option>' +
         allNames().slice().sort().map(function (n) { return '<option' + (n === name ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' +
