@@ -4068,79 +4068,79 @@ window.addEventListener('load', function () {
      leaderboard, yearly points, weekly results). The old screens' parts are moved, not copied, so every
      button and id works as before. Players never see this page: they get the member view. -->
 <style>
-body.cm{background:#0f1d16;color:#f4efe2}
-body.cm header{background:#0f1d16;border-bottom:1px solid #23392d;box-shadow:none}
-body.cm nav{background:#13241b;border-bottom:1px solid #23392d;position:sticky;top:0;z-index:50;padding:8px 10px}
-body.cm nav button{color:#b9b29d;font-size:14px;font-weight:600;padding:8px 14px}
-body.cm nav button.active{background:#c9a84c;color:#0f1d16}
-body.cm nav button:hover:not(.active){background:#1a2c22}
-body.cm nav button.cm-hide{display:none}
-body.cm .page{max-width:1000px}
-body.cm .card,body.cm .admin-panel{background:#1a2c22!important;border:1px solid #23392d!important;color:#f4efe2;border-radius:16px}
-body.cm .card-title,body.cm .cm-step-h,body.cm .admin-panel h3,body.cm .ph-wk h4,body.cm .modal-box h3{color:#e3c46c!important}
-body.cm .admin-panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
-body.cm .cm-step{border-top-color:#23392d}
-body.cm .cm-step:first-of-type{border-top:0;margin-top:0;padding-top:0}
-body.cm .cm-n{background:#c9a84c;color:#0f1d16}
-body.cm .admin-row label,body.cm label{color:#b9b29d!important}
-body.cm input,body.cm select{background:#0f1d16!important;color:#f4efe2!important;border:1px solid #3a5446!important;border-radius:8px!important}
-body.cm .btn{background:#2d6a4f!important;color:#f4efe2!important;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;min-height:38px}
-body.cm .btn.cm-main,body.cm #start-round-btn,body.cm #end-round-btn{background:#c9a84c!important;color:#0f1d16!important;font-weight:800}
-body.cm .btn.gray{background:#3a4a41!important}
-body.cm .cm-danger{border-color:#8a2a22}
-body.cm .cm-danger summary{color:#f0a49a}
-body.cm .cm-danger .btn{background:#8a2a22!important}
-body.cm p,body.cm .empty,body.cm .team-hcp,body.cm .stat-box .lbl,body.cm .res-place-label{color:#b9b29d}
-body.cm [style*="color:#888"],body.cm [style*="color:#666"],body.cm [style*="color:#555"],body.cm [style*="color:#999"]{color:#b9b29d!important}
-body.cm [style*="color:#1b4332"],body.cm [style*="color:#1a6b8a"],body.cm [style*="color:#7a5c00"]{color:#e3c46c!important}
-body.cm [style*="background:#fff"],body.cm [style*="background: #fff"],body.cm [style*="background:#fffbee"],body.cm [style*="background:#fff8e1"],body.cm [style*="background:#f8f8f4"]{background:#13241b!important;color:#f4efe2}
-body.cm #ghin-check-box>*{background:#13241b!important;border-color:#23392d!important;color:#f4efe2}
-body.cm .count-bar,body.cm .stat-box{background:#13241b;color:#f4efe2}
-body.cm .count-bar strong,body.cm .stat-box .num{color:#e3c46c}
-body.cm .team-row,body.cm .solo-row{background:#13241b;border-color:#23392d;color:#f4efe2}
-body.cm .team-num{background:#c9a84c;color:#0f1d16}
-body.cm .ph-pair{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm table th{background:#13241b;color:#e3c46c}
-body.cm table td{border-bottom-color:#23392d;color:#f4efe2}
-body.cm tr:hover td{background:#13241b}
-body.cm .cp{color:#f4efe2}
-body.cm .c1{color:#e3c46c}
-body.cm .c2{color:#cfd6cf}
-body.cm .c3{color:#e0a37c}
-body.cm .res-place-row{border-color:#23392d}
-body.cm .res-player-btn{background:#13241b;border-color:#3a5446;color:#f4efe2}
-body.cm .mode-banner{background:#1a2c22!important;border:1px solid #c9a84c!important;color:#f4efe2;border-radius:16px}
-body.cm .mode-banner .mode-title{color:#e3c46c}
-body.cm .mode-banner .mode-sub{color:#cfd6cf}
-body.cm .countdown{background:#c9a84c!important;color:#0f1d16!important}
-body.cm .modal-box{background:#1a2c22;color:#f4efe2;border:1px solid #c9a84c}
-body.cm .modal-overlay>div{background:#1a2c22!important;color:#f4efe2}
-body.cm footer,body.cm .site-foot{color:#8f9a8f}
+body.cm:not(.mv-on){background:#0f1d16;color:#f4efe2}
+body.cm:not(.mv-on) header{background:#0f1d16;border-bottom:1px solid #23392d;box-shadow:none}
+body.cm:not(.mv-on) nav{background:#13241b;border-bottom:1px solid #23392d;position:sticky;top:0;z-index:50;padding:8px 10px}
+body.cm:not(.mv-on) nav button{color:#b9b29d;font-size:14px;font-weight:600;padding:8px 14px}
+body.cm:not(.mv-on) nav button.active{background:#c9a84c;color:#0f1d16}
+body.cm:not(.mv-on) nav button:hover:not(.active){background:#1a2c22}
+body.cm:not(.mv-on) nav button.cm-hide{display:none}
+body.cm:not(.mv-on) .page{max-width:1000px}
+body.cm:not(.mv-on) .card,body.cm:not(.mv-on) .admin-panel{background:#1a2c22!important;border:1px solid #23392d!important;color:#f4efe2;border-radius:16px}
+body.cm:not(.mv-on) .card-title,body.cm:not(.mv-on) .cm-step-h,body.cm:not(.mv-on) .admin-panel h3,body.cm:not(.mv-on) .ph-wk h4,body.cm:not(.mv-on) .modal-box h3{color:#e3c46c!important}
+body.cm:not(.mv-on) .admin-panel h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase}
+body.cm:not(.mv-on) .cm-step{border-top-color:#23392d}
+body.cm:not(.mv-on) .cm-step:first-of-type{border-top:0;margin-top:0;padding-top:0}
+body.cm:not(.mv-on) .cm-n{background:#c9a84c;color:#0f1d16}
+body.cm:not(.mv-on) .admin-row label,body.cm:not(.mv-on) label{color:#b9b29d!important}
+body.cm:not(.mv-on) input,body.cm:not(.mv-on) select{background:#0f1d16!important;color:#f4efe2!important;border:1px solid #3a5446!important;border-radius:8px!important}
+body.cm:not(.mv-on) .btn{background:#2d6a4f!important;color:#f4efe2!important;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;min-height:38px}
+body.cm:not(.mv-on) .btn.cm-main,body.cm:not(.mv-on) #start-round-btn,body.cm:not(.mv-on) #end-round-btn{background:#c9a84c!important;color:#0f1d16!important;font-weight:800}
+body.cm:not(.mv-on) .btn.gray{background:#3a4a41!important}
+body.cm:not(.mv-on) .cm-danger{border-color:#8a2a22}
+body.cm:not(.mv-on) .cm-danger summary{color:#f0a49a}
+body.cm:not(.mv-on) .cm-danger .btn{background:#8a2a22!important}
+body.cm:not(.mv-on) p,body.cm:not(.mv-on) .empty,body.cm:not(.mv-on) .team-hcp,body.cm:not(.mv-on) .stat-box .lbl,body.cm:not(.mv-on) .res-place-label{color:#b9b29d}
+body.cm:not(.mv-on) [style*="color:#888"],body.cm:not(.mv-on) [style*="color:#666"],body.cm:not(.mv-on) [style*="color:#555"],body.cm:not(.mv-on) [style*="color:#999"]{color:#b9b29d!important}
+body.cm:not(.mv-on) [style*="color:#1b4332"],body.cm:not(.mv-on) [style*="color:#1a6b8a"],body.cm:not(.mv-on) [style*="color:#7a5c00"]{color:#e3c46c!important}
+body.cm:not(.mv-on) [style*="background:#fff"],body.cm:not(.mv-on) [style*="background: #fff"],body.cm:not(.mv-on) [style*="background:#fffbee"],body.cm:not(.mv-on) [style*="background:#fff8e1"],body.cm:not(.mv-on) [style*="background:#f8f8f4"]{background:#13241b!important;color:#f4efe2}
+body.cm:not(.mv-on) #ghin-check-box>*{background:#13241b!important;border-color:#23392d!important;color:#f4efe2}
+body.cm:not(.mv-on) .count-bar,body.cm:not(.mv-on) .stat-box{background:#13241b;color:#f4efe2}
+body.cm:not(.mv-on) .count-bar strong,body.cm:not(.mv-on) .stat-box .num{color:#e3c46c}
+body.cm:not(.mv-on) .team-row,body.cm:not(.mv-on) .solo-row{background:#13241b;border-color:#23392d;color:#f4efe2}
+body.cm:not(.mv-on) .team-num{background:#c9a84c;color:#0f1d16}
+body.cm:not(.mv-on) .ph-pair{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) table th{background:#13241b;color:#e3c46c}
+body.cm:not(.mv-on) table td{border-bottom-color:#23392d;color:#f4efe2}
+body.cm:not(.mv-on) tr:hover td{background:#13241b}
+body.cm:not(.mv-on) .cp{color:#f4efe2}
+body.cm:not(.mv-on) .c1{color:#e3c46c}
+body.cm:not(.mv-on) .c2{color:#cfd6cf}
+body.cm:not(.mv-on) .c3{color:#e0a37c}
+body.cm:not(.mv-on) .res-place-row{border-color:#23392d}
+body.cm:not(.mv-on) .res-player-btn{background:#13241b;border-color:#3a5446;color:#f4efe2}
+body.cm:not(.mv-on) .mode-banner{background:#1a2c22!important;border:1px solid #c9a84c!important;color:#f4efe2;border-radius:16px}
+body.cm:not(.mv-on) .mode-banner .mode-title{color:#e3c46c}
+body.cm:not(.mv-on) .mode-banner .mode-sub{color:#cfd6cf}
+body.cm:not(.mv-on) .countdown{background:#c9a84c!important;color:#0f1d16!important}
+body.cm:not(.mv-on) .modal-box{background:#1a2c22;color:#f4efe2;border:1px solid #c9a84c}
+body.cm:not(.mv-on) .modal-overlay>div{background:#1a2c22!important;color:#f4efe2}
+body.cm:not(.mv-on) footer,body.cm:not(.mv-on) .site-foot{color:#8f9a8f}
 /* Field: the roster as a list with a search box, in place of the photo cards */
 .cm-only{display:none}
-body.cm .cm-only{display:block}
-body.cm #cm-search{width:100%;max-width:none;padding:12px 14px!important;font-size:16px;margin-bottom:10px}
-body.cm #player-grid.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
-body.cm #player-grid .player-card{flex-direction:row;align-items:center;text-align:left;padding:8px 12px;gap:10px;background:#13241b;border:1px solid #23392d;border-radius:12px;min-height:52px}
-body.cm #player-grid .player-card .toggle{position:static;order:3;margin-left:auto;width:30px;height:30px;font-size:14px;background:#23392d;color:#b9b29d}
-body.cm #player-grid .player-card.playing{background:#1f3a2a;border-color:#c9a84c}
-body.cm #player-grid .player-card.playing .toggle{background:#c9a84c;color:#0f1d16}
-body.cm #player-grid .player-card.waitlist{border-color:#e0a37c}
-body.cm #player-grid .player-card.waitlist .toggle{background:#e0a37c;color:#0f1d16}
-body.cm #player-grid .player-card .msg-av{width:36px!important;height:36px!important;font-size:14px!important;flex-shrink:0}
-body.cm #player-grid .pinfo{align-items:flex-start;width:auto;flex:1;min-width:0}
-body.cm #player-grid .pmeta{justify-content:flex-start}
-body.cm #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
-body.cm .hcp-badge{background:#23392d;color:#e3c46c}
-body.cm #player-grid .player-card.cm-hidden{display:none}
-body.cm #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
+body.cm:not(.mv-on) .cm-only{display:block}
+body.cm:not(.mv-on) #cm-search{width:100%;max-width:none;padding:12px 14px!important;font-size:16px;margin-bottom:10px}
+body.cm:not(.mv-on) #player-grid.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+body.cm:not(.mv-on) #player-grid .player-card{flex-direction:row;align-items:center;text-align:left;padding:8px 12px;gap:10px;background:#13241b;border:1px solid #23392d;border-radius:12px;min-height:52px}
+body.cm:not(.mv-on) #player-grid .player-card .toggle{position:static;order:3;margin-left:auto;width:30px;height:30px;font-size:14px;background:#23392d;color:#b9b29d}
+body.cm:not(.mv-on) #player-grid .player-card.playing{background:#1f3a2a;border-color:#c9a84c}
+body.cm:not(.mv-on) #player-grid .player-card.playing .toggle{background:#c9a84c;color:#0f1d16}
+body.cm:not(.mv-on) #player-grid .player-card.waitlist{border-color:#e0a37c}
+body.cm:not(.mv-on) #player-grid .player-card.waitlist .toggle{background:#e0a37c;color:#0f1d16}
+body.cm:not(.mv-on) #player-grid .player-card .msg-av{width:36px!important;height:36px!important;font-size:14px!important;flex-shrink:0}
+body.cm:not(.mv-on) #player-grid .pinfo{align-items:flex-start;width:auto;flex:1;min-width:0}
+body.cm:not(.mv-on) #player-grid .pmeta{justify-content:flex-start}
+body.cm:not(.mv-on) #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
+body.cm:not(.mv-on) .hcp-badge{background:#23392d;color:#e3c46c}
+body.cm:not(.mv-on) #player-grid .player-card.cm-hidden{display:none}
+body.cm:not(.mv-on) #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
 .cm-new{display:none}
-body.cm .cm-new{display:inline}
-body.cm .cm-old{display:none}
-body.cm .res-place-label{background:#13241b!important;color:#e3c46c!important}
-body.cm .cm-zero{display:none}
-@media (max-width:600px){body.cm header .hdr-top{display:none}body.cm header h1{font-size:15px}body.cm header .sub{display:none}}
-body.cm .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
+body.cm:not(.mv-on) .cm-new{display:inline}
+body.cm:not(.mv-on) .cm-old{display:none}
+body.cm:not(.mv-on) .res-place-label{background:#13241b!important;color:#e3c46c!important}
+body.cm:not(.mv-on) .cm-zero{display:none}
+@media (max-width:600px){body.cm:not(.mv-on) header .hdr-top{display:none}body.cm:not(.mv-on) header h1{font-size:15px}body.cm:not(.mv-on) header .sub{display:none}}
+body.cm:not(.mv-on) .cm-trim-note{font-size:12px;color:#b9b29d;margin:8px 2px 0}
 </style>
 <div id="page-cteams" class="page"></div>
 <div id="page-season" class="page"></div>
