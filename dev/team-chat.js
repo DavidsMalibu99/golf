@@ -34,6 +34,10 @@
   var PUSH_FN = DEV ? 'https://us-central1-msg-golf-dev.cloudfunctions.net/chatPush'
                     : 'https://us-central1-msg-dev-74f88.cloudfunctions.net/chatPush';
   var alertsBusy = false, alertsMsg = '';
+  // Who sees the Team tab: everyone on dev; on the live site only the Commissioners (David, Karey,
+  // Clint) while they test it (David, Dec 12, 2026). Set TEAM_FOR_ALL = true to open it to every member.
+  var TEAM_FOR_ALL = DEV;
+  var enabled = function () { return TEAM_FOR_ALL || isOwner(); };
   var ms = function (m) { return m.at && m.at.toMillis ? m.at.toMillis() : (m.localAt || Date.now()); };
 
   /** Is this player signed up for this week (for "this week's players" announcements)? */
@@ -311,6 +315,7 @@
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   window.WNSChat = {
+    enabled: enabled,
     page: page,
     banner: banner,
     unread: unread,
@@ -321,7 +326,7 @@
 
   // Start listening once we know he's a member (reads are refused before that).
   function go() {
-    if (!(window.WNSAuth && WNSAuth.member)) return;
+    if (!(window.WNSAuth && WNSAuth.member) || !enabled()) return;
     listen();
     // Opened from a notification (…/app.html#team): go to the Team tab.
     if (location.hash === '#team') setTimeout(function () { if (window.mvTab) { if (window.mvShow) mvShow(true); mvTab('team'); } }, 600);

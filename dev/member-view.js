@@ -244,7 +244,7 @@
       '<div class="mv-links">' +
       (roundState.active ? row('live', 'live', 'Live leaderboard', 'Every team, live as scores go in') : '') +
       row('week', 'week', 'This week’s field', playingNames().length + ' players' + (wl ? ' · ' + wl + ' on the wait list' : '')) +
-      row('team', 'team', 'Team messages', (function () { var n = chat() ? chat().unread(name) : 0; return n ? n + ' new message' + (n === 1 ? '' : 's') : 'Talk to the whole league'; })()) +
+      (chat() ? row('team', 'team', 'Team messages', (function () { var n = chat().unread(name); return n ? n + ' new message' + (n === 1 ? '' : 's') : 'Talk to the whole league'; })()) : '') +
       row('season', 'season', 'My season', se.rank ? ord(se.rank) + ' in points · ' + se.pts + ' pts · $' + se.money : 'No points yet this season') +
       '</div>';
   }
@@ -335,7 +335,9 @@
   // ---------- Team chat (team-chat.js, Dec 12, 2026) ----------
   // Six tabs: Team sits between This Week and Season.
   var TABS = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['team', 'team', 'Team'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];
-  var chat = function () { return window.WNSChat || null; };
+  var chat = function () { return window.WNSChat && WNSChat.enabled() ? window.WNSChat : null; };
+  // Without the Team tab (live, members other than the Commissioners for now): the old five tabs.
+  var tabsNow = function () { return chat() ? TABS : TABS.filter(function (t) { return t[0] !== 'team'; }); };
   function teamPage(name) { return chat() ? chat().page(name) : '<div class="mv-empty">Team chat didn’t load. Reopen the app.</div>'; }
   function teamBadge(name) { var n = chat() ? chat().unread(name) : 0; return n ? '<i class="tc-badge">' + (n > 9 ? '9+' : n) + '</i>' : ''; }
   window.mvMe = function () { return me(); };
@@ -349,7 +351,7 @@
     if (!ready) body = '<div class="mv-empty">Loading…</div>';
     else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season' && tab !== 'team') {
       body = smallHero('Welcome', 'WEDNESDAY NIGHT SCRAMBLE', '') + '<div class="mv-empty">We couldn’t match your sign-in to a player on the league list' + (window.WNSAuth && WNSAuth.name ? ' (' + esc(WNSAuth.name) + ')' : '') + '. Ask David, Karey or Clint to check your name in the Players list.</div>';
-    } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : tab === 'team' ? teamPage(name) : pageHome(name);
+    } else body = tab === 'team' && !chat() ? pageHome(name) : tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : tab === 'team' ? teamPage(name) : pageHome(name);
     var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · <span class="long">WEDNESDAY NIGHT SCRAMBLE</span><span class="short">WNS</span> · DEV</span><span class="acts">';
     if (isOwner()) {
       top += '<select class="mv-as" onchange="mvAs(this.value)" aria-label="View as player"><option value="">View as…</option>' +
@@ -357,8 +359,8 @@
         '<button type="button" class="mv-admin" onclick="mvShow(false);showPage(\'commish\')">Commissioner</button>';
     }
     top += '<span class="mv-me" title="' + esc(name || '') + '">' + esc(initials(name || (window.WNSAuth && WNSAuth.name) || '?')) + '</span></span></div>';
-    var tabs = TABS;
-    var nav = '<nav class="mv-nav" aria-label="Main">' + tabs.map(function (t) {
+    var tabs = tabsNow();
+    var nav = '<nav class="mv-nav" aria-label="Main" style="grid-template-columns:repeat(' + tabs.length + ',minmax(0,1fr))">' + tabs.map(function (t) {
       return '<button type="button" class="' + (tab === t[0] ? 'on' : '') + '" onclick="mvTab(\'' + t[0] + '\')">' + svg(t[1]) + '<span>' + t[2] + '</span>' + (t[0] === 'live' && roundState.active ? '<i></i>' : '') + (t[0] === 'team' ? teamBadge(name) : '') + '</button>';
     }).join('') + '</nav>';
     var scroller = root.querySelector('.mv-body');
@@ -424,7 +426,8 @@
   function roundNav() {
     var nav = document.getElementById('mv-roundnav');
     if (!nav) { nav = document.createElement('nav'); nav.id = 'mv-roundnav'; nav.className = 'mv-nav'; nav.setAttribute('aria-label', 'Main'); document.body.appendChild(nav); }
-    var tabs = TABS;
+    var tabs = tabsNow();
+    nav.style.gridTemplateColumns = 'repeat(' + tabs.length + ',minmax(0,1fr))';
     nav.innerHTML = tabs.map(function (t) {
       return '<button type="button" class="' + (t[0] === 'home' ? 'on' : '') + '" onclick="' + (t[0] === 'home' ? 'window.scrollTo(0,0)' : 'mvShow(true);mvTab(\'' + t[0] + '\')') + '">' + svg(t[1]) + '<span>' + t[2] + '</span></button>';
     }).join('');

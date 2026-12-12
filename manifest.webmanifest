@@ -1,0 +1,10 @@
+{
+  "name": "Wednesday Night Scramble",
+  "short_name": "Wed Scramble",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f1d16",
+  "theme_color": "#0f1d16",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
