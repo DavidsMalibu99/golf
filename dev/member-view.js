@@ -142,6 +142,7 @@
     week: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .7 3.5 2.6 3.5 5.5"/>',
     season: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
     rules: '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>',
+    team: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     check: '<path d="M5 12l5 5L20 7"/>'
   };
@@ -239,9 +240,11 @@
     var wl = (state.waitlist || []).length;
     return '<div class="mv-hero big"><div class="mv-shade"></div><div class="mv-heroText"><div class="mv-date">Wednesday, ' + esc(APP_DATA.weekDates[idx] || '') + ' · Week ' + wk() + ' of 34</div><h1>Wednesday Night Scramble</h1></div></div>' +
       '<div class="mv-card">' + card + '</div>' +
+      (chat() ? chat().banner(name) : '') +
       '<div class="mv-links">' +
       (roundState.active ? row('live', 'live', 'Live leaderboard', 'Every team, live as scores go in') : '') +
       row('week', 'week', 'This week’s field', playingNames().length + ' players' + (wl ? ' · ' + wl + ' on the wait list' : '')) +
+      row('team', 'team', 'Team messages', (function () { var n = chat() ? chat().unread(name) : 0; return n ? n + ' new message' + (n === 1 ? '' : 's') : 'Talk to the whole league'; })()) +
       row('season', 'season', 'My season', se.rank ? ord(se.rank) + ' in points · ' + se.pts + ' pts · $' + se.money : 'No points yet this season') +
       '</div>';
   }
@@ -329,6 +332,14 @@
       '</div><div class="mv-note light">Questions? Ask David, Karey or Clint, or email info@msg-golf.com.</div>';
   }
 
+  // ---------- Team chat (team-chat.js, Dec 12, 2026) ----------
+  // Six tabs: Team sits between This Week and Season.
+  var TABS = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['team', 'team', 'Team'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];
+  var chat = function () { return window.WNSChat || null; };
+  function teamPage(name) { return chat() ? chat().page(name) : '<div class="mv-empty">Team chat didn’t load. Reopen the app.</div>'; }
+  function teamBadge(name) { var n = chat() ? chat().unread(name) : 0; return n ? '<i class="tc-badge">' + (n > 9 ? '9+' : n) + '</i>' : ''; }
+  window.mvMe = function () { return me(); };
+
   // ---------- frame ----------
   function render() {
     var root = document.getElementById('mv');
@@ -338,7 +349,7 @@
     if (!ready) body = '<div class="mv-empty">Loading…</div>';
     else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season') {
       body = smallHero('Welcome', 'WEDNESDAY NIGHT SCRAMBLE', '') + '<div class="mv-empty">We couldn’t match your sign-in to a player on the league list' + (window.WNSAuth && WNSAuth.name ? ' (' + esc(WNSAuth.name) + ')' : '') + '. Ask David, Karey or Clint to check your name in the Players list.</div>';
-    } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : pageHome(name);
+    } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : tab === 'team' ? teamPage(name) : pageHome(name);
     var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · <span class="long">WEDNESDAY NIGHT SCRAMBLE</span><span class="short">WNS</span> · DEV</span><span class="acts">';
     if (isOwner()) {
       top += '<select class="mv-as" onchange="mvAs(this.value)" aria-label="View as player"><option value="">View as…</option>' +
@@ -346,15 +357,18 @@
         '<button type="button" class="mv-admin" onclick="mvShow(false);showPage(\'commish\')">Commissioner</button>';
     }
     top += '<span class="mv-me" title="' + esc(name || '') + '">' + esc(initials(name || (window.WNSAuth && WNSAuth.name) || '?')) + '</span></span></div>';
-    var tabs = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];
+    var tabs = TABS;
     var nav = '<nav class="mv-nav" aria-label="Main">' + tabs.map(function (t) {
-      return '<button type="button" class="' + (tab === t[0] ? 'on' : '') + '" onclick="mvTab(\'' + t[0] + '\')">' + svg(t[1]) + '<span>' + t[2] + '</span>' + (t[0] === 'live' && roundState.active ? '<i></i>' : '') + '</button>';
+      return '<button type="button" class="' + (tab === t[0] ? 'on' : '') + '" onclick="mvTab(\'' + t[0] + '\')">' + svg(t[1]) + '<span>' + t[2] + '</span>' + (t[0] === 'live' && roundState.active ? '<i></i>' : '') + (t[0] === 'team' ? teamBadge(name) : '') + '</button>';
     }).join('') + '</nav>';
     var scroller = root.querySelector('.mv-body');
     var keep = scroller && root.dataset.tab === tab ? scroller.scrollTop : 0;
-    root.innerHTML = '<div class="mv-body">' + top + body + '<div class="mv-foot">© 2026 Money Shots Golf. All rights reserved.</div></div>' + nav;
+    var typing = chat() && chat().typing();
+    if (chat()) chat().open(tab === 'team' && !!name);
+    root.innerHTML = '<div class="mv-body' + (tab === 'team' ? ' mv-team' : '') + '">' + top + body + (tab === 'team' ? '' : '<div class="mv-foot">© 2026 Money Shots Golf. All rights reserved.</div>') + '</div>' + nav;
     root.dataset.tab = tab;
     root.querySelector('.mv-body').scrollTop = keep;
+    if (tab === 'team' && chat()) chat().after(root, typing);
   }
 
   // ---------- actions ----------
@@ -410,7 +424,7 @@
   function roundNav() {
     var nav = document.getElementById('mv-roundnav');
     if (!nav) { nav = document.createElement('nav'); nav.id = 'mv-roundnav'; nav.className = 'mv-nav'; nav.setAttribute('aria-label', 'Main'); document.body.appendChild(nav); }
-    var tabs = [['home', 'home', 'My Wednesday'], ['live', 'live', 'Live'], ['week', 'week', 'This Week'], ['season', 'season', 'Season'], ['rules', 'rules', 'Rules']];
+    var tabs = TABS;
     nav.innerHTML = tabs.map(function (t) {
       return '<button type="button" class="' + (t[0] === 'home' ? 'on' : '') + '" onclick="' + (t[0] === 'home' ? 'window.scrollTo(0,0)' : 'mvShow(true);mvTab(\'' + t[0] + '\')') + '">' + svg(t[1]) + '<span>' + t[2] + '</span></button>';
     }).join('');
@@ -436,12 +450,13 @@
   var started = false;
   function unwait() { if (started && ready) document.documentElement.classList.remove('mv-wait'); }
   window.mvRefresh = function () { ready = true; render(); jumpToRound(); unwait(); };
+  window.mvRender = function () { render(); };
 
   // ---------- setup ----------
   var css = '' +
     '.mv-team{font-size:20px;font-weight:800;line-height:1.25;margin:2px 0 4px}' +
     '.mv-group{font-size:14px;line-height:1.4;color:#5b5a4e;margin-bottom:8px}.mv-group b{color:#1c2b22}' +
-    '#mv-roundnav{position:fixed;left:0;right:0;bottom:0;top:auto!important;height:auto!important;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c;z-index:2700;font-family:Inter,-apple-system,system-ui,sans-serif}' +
+    '#mv-roundnav{position:fixed;left:0;right:0;bottom:0;top:auto!important;height:auto!important;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c;z-index:2700;font-family:Inter,-apple-system,system-ui,sans-serif}' +
     '#mv-roundnav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#a9a593;font-weight:600;font-size:11px;font-family:inherit;min-height:48px;cursor:pointer}body>nav#mv-roundnav button:first-child{display:flex}#mv-roundnav button.on{color:#e3c46c;font-weight:800}' +
     'body.cmlook.mv-round{padding-bottom:calc(84px + env(safe-area-inset-bottom))}body.cmlook.mv-round .msgv-btn,body.cmlook.mv-round .msgfb-fab{bottom:calc(92px + env(safe-area-inset-bottom))!important}body:not(.mv-round) #mv-roundnav{display:none!important}body.mv-round #mv-open{display:none!important}' +
     '.mv-classic{display:block;margin:14px auto 4px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #c9a84c;background:transparent;color:#e3c46c;font:600 14px inherit;cursor:pointer}' +
@@ -510,8 +525,8 @@
     '.mv-rule{padding:14px;border-radius:12px;background:#1a2c22}.mv-rule b{display:block;font-size:15px;color:#e3c46c;margin-bottom:4px}.mv-rule span{font-size:14px;line-height:1.45;color:#e9e3d2}' +
     '.mv-empty{margin:20px 20px;padding:20px;border-radius:16px;background:#1a2c22;text-align:center;font-size:15px;line-height:1.5;color:#e9e3d2}' +
     '.mv-foot{text-align:center;font-size:11px;color:#8d8a7c;padding:24px 0 16px}' +
-    '.mv-nav{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c}' +
-    '.mv-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#a9a593;font-weight:600;font-size:11px;font-family:inherit;min-height:48px;cursor:pointer}' +
+    '.mv-nav{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#0b1611;border-top:1px solid #22372c}' +
+    '.mv-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#a9a593;font-weight:600;font-size:10.5px;font-family:inherit;min-height:48px;cursor:pointer}' +
     '.mv-nav button.on{color:#e3c46c;font-weight:800}.mv-nav i{position:absolute;top:2px;right:calc(50% - 18px);width:8px;height:8px;border-radius:50%;background:#e0574a}' +
     '#mv-open{background:#c9a84c;color:#1c2b22;border:0;border-radius:8px;padding:6px 10px;font-weight:800;font-size:13px;cursor:pointer}' +
     '#mv-back{position:sticky;top:0;z-index:1900;background:#1c2b22;color:#fff;padding:10px 14px;font:700 15px -apple-system,system-ui,sans-serif;cursor:pointer;border:0;width:100%;text-align:left}';
