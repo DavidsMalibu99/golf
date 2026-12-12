@@ -347,7 +347,7 @@
     var name = me();
     var body;
     if (!ready) body = '<div class="mv-empty">Loading…</div>';
-    else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season') {
+    else if (!name && tab !== 'rules' && tab !== 'live' && tab !== 'season' && tab !== 'team') {
       body = smallHero('Welcome', 'WEDNESDAY NIGHT SCRAMBLE', '') + '<div class="mv-empty">We couldn’t match your sign-in to a player on the league list' + (window.WNSAuth && WNSAuth.name ? ' (' + esc(WNSAuth.name) + ')' : '') + '. Ask David, Karey or Clint to check your name in the Players list.</div>';
     } else body = tab === 'live' ? pageLive(name) : tab === 'week' ? pageWeek(name) : tab === 'season' ? pageSeason(name) : tab === 'rules' ? pageRules() : tab === 'team' ? teamPage(name) : pageHome(name);
     var top = '<div class="mv-top"><span class="brand">MONEY $HOTS GOLF · <span class="long">WEDNESDAY NIGHT SCRAMBLE</span><span class="short">WNS</span> · DEV</span><span class="acts">';
@@ -364,7 +364,7 @@
     var scroller = root.querySelector('.mv-body');
     var keep = scroller && root.dataset.tab === tab ? scroller.scrollTop : 0;
     var typing = chat() && chat().typing();
-    if (chat()) chat().open(tab === 'team' && !!name);
+    if (chat()) chat().open(tab === 'team');
     root.innerHTML = '<div class="mv-body' + (tab === 'team' ? ' mv-team' : '') + '">' + top + body + (tab === 'team' ? '' : '<div class="mv-foot">© 2026 Money Shots Golf. All rights reserved.</div>') + '</div>' + nav;
     root.dataset.tab = tab;
     root.querySelector('.mv-body').scrollTop = keep;
