@@ -47,3 +47,22 @@ self.addEventListener('fetch', e => {
   if (url.origin === self.location.origin && (PAGES.includes(url.pathname) || FRESH.includes(url.pathname))) { e.respondWith(networkFirst(req)); return; }
   if (SAVED_FIRST.some(rx => rx.test(req.url))) { e.respondWith(savedFirst(req)); return; }
 });
+
+// Team chat notifications (Dec 12, 2026): the server (MSG Golf's chatPush) sends
+// { title, body, url, tag }; tapping one opens the Team tab.
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Wednesday Night Scramble', {
+    body: d.body || '', tag: d.tag || 'wns-chat', renotify: true,
+    icon: '/dev/apple-touch-icon.png', badge: '/dev/apple-touch-icon.png', data: { url: d.url || '/dev/app.html#team' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/dev/app.html#team';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) if (new URL(c.url).pathname === new URL(url, self.location.origin).pathname) { c.focus(); c.postMessage({ wnsOpen: 'team' }); return; }
+    return self.clients.openWindow(url);
+  }));
+});

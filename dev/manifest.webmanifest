@@ -1,0 +1,10 @@
+{
+  "name": "Wednesday Night Scramble (DEV)",
+  "short_name": "WNS DEV",
+  "start_url": "/dev/app.html",
+  "scope": "/dev/",
+  "display": "standalone",
+  "background_color": "#0f1d16",
+  "theme_color": "#0f1d16",
+  "icons": [{ "src": "/dev/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}
