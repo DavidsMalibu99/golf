@@ -64,8 +64,10 @@
             WNS.member = true;
             if (d.owner === true) { WNS.owner = true; try { if (window.msgCount) window.msgCount.off(); } catch (e) {} } // owners aren't counted in Admin → Visitors
             if (d.name && !WNS.name) WNS.name = d.name;
+            if (d.playerId && !WNS.playerId) WNS.playerId = d.playerId;
           });
           if (!WNS.name) WNS.name = u.displayName || u.phoneNumber || u.email || '';
+          if (WNS.member) markSeen(u);
           return u;
         });
     })
@@ -75,6 +77,22 @@
       if (document.body) done(); else document.addEventListener('DOMContentLoaded', done);
       return WNS;
     });
+
+  // Last seen (Dec 14, 2026): once a day per phone, note that this login opened the app, for the
+  // "Last seen" column in Commissioner → 👥 Players. wns2/seen/logins/{uid} = { playerId, name,
+  // at, days } (days = how many days he has opened it). Members may write under wns2 (league rules).
+  function markSeen(u) {
+    try {
+      var day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Chicago' });
+      var k = 'wns.seenDay.' + u.uid;
+      if (localStorage.getItem(k) === day) return;
+      fdb.collection('wns2').doc('seen').collection('logins').doc(u.uid).set({
+        playerId: WNS.playerId || '', name: WNS.name || '', owner: !!WNS.owner,
+        at: firebase.firestore.FieldValue.serverTimestamp(),
+        days: firebase.firestore.FieldValue.increment(1)
+      }, { merge: true }).then(function () { try { localStorage.setItem(k, day); } catch (e) {} }, function (e) { console.warn('Last seen not saved', e); });
+    } catch (e) { /* never break sign-in */ }
+  }
 
   var S = {
     wrap: 'position:fixed;inset:0;z-index:2147483000;background:#1c2b22;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:auto',

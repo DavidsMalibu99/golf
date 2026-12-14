@@ -551,7 +551,7 @@ const db = firebase.firestore();
 const SEASON = 2027;
 const SD = id => db.collection('wns2').doc(id + SEASON);
 </script>
-<script src="/wns-auth.js?v=20261204"></script><!-- sign in with MSG Golf (members only) -->
+<script src="/wns-auth.js?v=20261214"></script><!-- sign in with MSG Golf (members only) -->
 <script>
 /* ---- Handicap index + tees (shared by the Wednesday scramble and weekend games) ----
    Saved at wns2/handicaps: { tees: {id:{name,rating,slope,par}}, players: {name:{index,wed,wkd}} }.
@@ -3670,8 +3670,27 @@ function rosterEsc(s) {
 // "name@example.com"} = { playerId, name, owner, kind }. Only owners read or change it (wns-auth.js).
 let rosterMembers = {}; // playerId -> { phone, email }
 let rosterMemberDocs = []; // every wnsMembers doc: { id, ...data }
+// Last seen (Dec 14, 2026): wns2/seen/logins/{uid} = { playerId, name, at, days }, written by wns-auth.js
+// once a day per phone. rosterSeen: playerId (or name) -> { at (ms), days }.
+let rosterSeen = {};
+const rosterSeenText = (s) => {
+  if (!s || !s.at) return '<span style="color:#b00">Never</span>';
+  const d = new Date(s.at), today = new Date(); today.setHours(0, 0, 0, 0);
+  const ago = Math.round((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  const when = ago <= 0 ? 'Today' : ago === 1 ? 'Yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return when + (s.days > 1 ? ` <span style="color:#888">· ${s.days} days</span>` : '');
+};
 async function loadRosterMembers() {
-  rosterMembers = {}; rosterMemberDocs = [];
+  rosterMembers = {}; rosterMemberDocs = []; rosterSeen = {};
+  try {
+    const seen = await db.collection('wns2').doc('seen').collection('logins').get();
+    seen.forEach(d => {
+      const x = d.data(); const at = x.at && x.at.toMillis ? x.at.toMillis() : 0;
+      const k = x.playerId || x.name; if (!k) return;
+      const s = rosterSeen[k] || (rosterSeen[k] = { at: 0, days: 0 });
+      s.at = Math.max(s.at, at); s.days += Number(x.days) || 0;
+    });
+  } catch (e) { console.warn('Last seen not loaded', e); }
   try {
     const snap = await db.collection('wnsMembers').get();
     snap.forEach(d => {
@@ -3701,7 +3720,10 @@ async function openRosterEditor() {
       <td style="${cell};text-align:center;white-space:nowrap">${rosterIndexCell(p.name)}</td>
       <td style="${cell};text-align:center"><input type="checkbox" data-k="active" ${p.active !== false ? 'checked' : ''}></td>
       <td style="${cell}"><input data-k="phone" type="tel" value="${rosterEsc(rosterPhoneText(rosterMembers[p.id]?.phone))}" placeholder="Mobile" style="width:120px"></td>
-      <td style="${cell}"><input data-k="email" type="email" value="${rosterEsc(rosterMembers[p.id]?.email || '')}" placeholder="Email" style="width:170px"></td></tr>`).join('');
+      <td style="${cell}"><input data-k="email" type="email" value="${rosterEsc(rosterMembers[p.id]?.email || '')}" placeholder="Email" style="width:170px"></td>
+      <td style="${cell};white-space:nowrap;text-align:center">${rosterSeenText(rosterSeen[p.id] || rosterSeen[p.name])}</td></tr>`).join('');
+  const activeList = MASTER_ROSTER.filter(p => p.active !== false);
+  const seenCount = activeList.filter(p => rosterSeen[p.id] || rosterSeen[p.name]).length;
   const admins = rosterMemberDocs.filter(d => d.owner).map(d => d.name || d.id);
   box.innerHTML = `<div style="background:#fff;max-width:960px;margin:0 auto;border-radius:12px;padding:16px;font-size:13px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">👥 Players</h3>
@@ -3709,9 +3731,10 @@ async function openRosterEditor() {
     <p style="color:#666;margin:0 0 10px">One player list for the Wednesday Scramble, Weekend Games, More Games, KC vs CH and the MSG App league groups. Fix a name, add a GHIN number, or untick <b>Active</b> to hide someone who has left. Past results keep the name they were played under. Handicaps are still set with 🏌️ Index &amp; Tees.</p>
     <p style="color:#666;margin:0 0 10px">GHIN update: every Tuesday and Thursday night the bot refreshes the index of everyone with a GHIN # and finds missing GHIN numbers when there's exactly one clear match. Tick <b>No GHIN</b> for players without one: the bot leaves their index exactly as you entered it. Anyone it can't find keeps their current index.</p>
     <p style="color:#666;margin:0 0 10px"><b>Sign-in:</b> players sign in to this app with the <b>Mobile</b> number or <b>Email</b> on their line (a text code or an emailed link). Only <b>Active</b> players can sign in. Admin: ${rosterEsc(admins.length ? [...new Set(admins)].join(', ') : 'David, Karey and Clint')}.</p>
+    <p style="color:#666;margin:0 0 10px"><b>Last seen:</b> the last day each player opened this app signed in (counted from Dec 14, 2026), and on how many days. <b>${seenCount} of ${activeList.length}</b> active players have signed in.</p>
     <div id="ghinbot-last" style="margin:0 0 10px;font-size:12px;color:#555"></div>
     <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse" id="roster-table">
-      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th><th>Mobile</th><th>Email</th></tr>${rows}</table></div>
+      <tr><th style="text-align:left">Name</th><th>GHIN #</th><th>No GHIN</th><th>Index</th><th>Active</th><th>Mobile</th><th>Email</th><th>Last seen</th></tr>${rows}</table></div>
     <div id="roster-msg" style="margin:8px 0;font-size:12px"></div>
     <button class="btn" style="background:#2d6a4f" onclick="saveRosterEditor()">Save</button>
   </div>`;

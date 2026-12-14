@@ -54,6 +54,11 @@ test('only owners delete for good', async () => {
   await assertFails(deleteDoc(msg(db('u1', MEM), 'a')));
   await assertSucceeds(deleteDoc(msg(db('o', OWN), 'a')));
 });
+test('last seen (Dec 14): a member notes his own login under wns2/seen/logins; outsiders cannot', async () => {
+  await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/seen/logins/u1'), { playerId: 'p1', name: 'Mem One', owner: false, at: serverTimestamp(), days: 1 }, { merge: true }));
+  await assertSucceeds(getDoc(doc(db('o', OWN), 'wns2/seen/logins/u1')));
+  await assertFails(setDoc(doc(db('x', '+19365559999'), 'wns2/seen/logins/x'), { name: 'x' }));
+});
 test('rest of the league still works (round scores, check-ins)', async () => {
   await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/round2027/teamScores/t1'), { scores: '[4]' }));
   await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/state2027'), { weekNum: 1 }));
