@@ -43,10 +43,45 @@ service cloud.firestore {
       allow read: if member();
       allow create, update: if owner() || (member() && !(d in ['players', 'ghinbot']));
       allow delete: if owner() || (member() && d.matches('twoman_.*'));
-      // Team scorecards under a live round (round2027/teamScores, twoman_round/teamScores, ...)
+      // Team scorecards under a live round (round2027/teamScores, twoman_round/teamScores, ...).
+      // Team chat (wns2/chat/...) has its own rules below.
       match /{rest=**} {
-        allow read, write: if member();
+        allow read, write: if member() && d != 'chat';
       }
+    }
+
+    // Team chat (Dec 14, 2026). Members post as themselves; only owners (Commissioners) post
+    // announcements. Likes: each login only adds or removes its own. Delete = soft delete
+    // (text emptied, deleted: true) by the writer or an owner. Only owners remove a message for good.
+    match /wns2/chat/messages/{id} {
+      function okText() { return request.resource.data.text is string && request.resource.data.text.size() <= 1000; }
+      function newMsg() {
+        let m = request.resource.data;
+        return m.keys().hasOnly(['text', 'name', 'uid', 'at', 'kind', 'to', 'week'])
+          && m.uid == request.auth.uid
+          && m.at == request.time
+          && m.name is string && m.name.size() <= 80
+          && okText() && m.text.size() > 0
+          && (m.kind == 'msg' || (m.kind == 'announce' && owner()));
+      }
+      function likeOnly() {
+        let d = request.resource.data.diff(resource.data);
+        return d.affectedKeys().hasOnly(['likes'])
+          && request.resource.data.get('likes', {}).diff(resource.data.get('likes', {})).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.get('likes', {}).get(request.auth.uid, true) == true;
+      }
+      function softDelete() {
+        let d = request.resource.data.diff(resource.data);
+        return (resource.data.uid == request.auth.uid || owner())
+          && d.affectedKeys().hasOnly(['deleted', 'deletedBy', 'text'])
+          && request.resource.data.deleted == true
+          && request.resource.data.deletedBy == request.auth.uid
+          && request.resource.data.text == '';
+      }
+      allow read: if member();
+      allow create: if member() && newMsg();
+      allow update: if member() && (likeOnly() || softDelete());
+      allow delete: if owner();
     }
 
     // Weekend Games, More Games, Maritime, KC vs CH (hidden pages, kept for their history)
