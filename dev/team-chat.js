@@ -36,7 +36,7 @@
   var alertsBusy = false, alertsMsg = '';
   // Who sees the Team tab: everyone on dev; on the live site only the Commissioners (David, Karey,
   // Clint) while they test it (David, Dec 12, 2026). Set TEAM_FOR_ALL = true to open it to every member.
-  var TEAM_FOR_ALL = DEV;
+  var TEAM_FOR_ALL = true; // open to every member on live too (David, Dec 14, 2026)
   var enabled = function () { return TEAM_FOR_ALL || isOwner(); };
   var ms = function (m) { return m.at && m.at.toMillis ? m.at.toMillis() : (m.localAt || Date.now()); };
 
