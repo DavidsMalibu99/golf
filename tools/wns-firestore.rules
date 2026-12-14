@@ -44,8 +44,10 @@ service cloud.firestore {
       allow create, update: if owner() || (member() && !(d in ['players', 'ghinbot']));
       allow delete: if owner() || (member() && d.matches('twoman_.*'));
       // Team scorecards under a live round (round2027/teamScores, twoman_round/teamScores, ...).
-      // Team chat (wns2/chat/...) has its own rules below.
-      match /{rest=**} {
+      // Team chat (wns2/chat/...) has its own rules below. {sub}/ makes this cover only records
+      // UNDER a league record: a bare {rest=**} also matches zero segments, which let any member
+      // write the player list or delete league records (fixed Dec 14, 2026).
+      match /{sub}/{rest=**} {
         allow read, write: if member() && d != 'chat';
       }
     }

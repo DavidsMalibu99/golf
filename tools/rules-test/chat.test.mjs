@@ -57,5 +57,11 @@ test('only owners delete for good', async () => {
 test('rest of the league still works (round scores, check-ins)', async () => {
   await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/round2027/teamScores/t1'), { scores: '[4]' }));
   await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/state2027'), { weekNum: 1 }));
+  await assertSucceeds(setDoc(doc(db('u1', MEM), 'wns2/round2027/cards/w1-h1'), { img: 'x' }));
+  await assertSucceeds(deleteDoc(doc(db('u1', MEM), 'wns2/round2027/cards/w1-h1')));
   await assertFails(setDoc(doc(db('u1', MEM), 'wns2/players'), { roster: [] }));
+  await assertFails(setDoc(doc(db('u1', MEM), 'wns2/ghinbot'), { x: 1 }));
+  await assertFails(deleteDoc(doc(db('u1', MEM), 'wns2/state2027')));
+  await assertSucceeds(deleteDoc(doc(db('o', OWN), 'wns2/state2027')));
+  await assertSucceeds(setDoc(doc(db('o', OWN), 'wns2/players'), { roster: [] }));
 });
