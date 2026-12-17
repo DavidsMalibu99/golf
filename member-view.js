@@ -249,6 +249,50 @@
       '</div>';
   }
 
+  // ---------- money on screen (Dec 17, 2026) ----------
+  // Tonight's pot: what each place is worth with tonight's field (team share; partners split it).
+  function cardPot() {
+    var n = playingNames().length;
+    if (n < 2 || typeof calcPayout !== 'function') return '';
+    var places = [1, 2, 3].map(function (p) { return calcPayout(n, p) * 2; }).filter(function (v) { return v > 0; });
+    var labels = ['1st team', '2nd team', '3rd team'];
+    return '<div class="mv-card flat"><div class="mv-head"><span>TONIGHT’S POT</span></div>' +
+      '<div class="mv-note" style="margin-bottom:8px">' + n + ' players × $10 = <b>$' + (n * 10) + '</b></div>' +
+      '<div class="mv-grid' + (places.length === 3 ? '3' : places.length === 2 ? '2' : '2') + '">' + places.map(function (v, i) { return stat('$' + v, labels[i] + ' · $' + (v / 2) + ' each'); }).join('') + '</div>' +
+      '<div class="mv-note">Changes as players sign up or drop.' + (n <= 10 ? ' 11 or more players pays 2nd too; 17 or more pays 3rd.' : n <= 16 ? ' 17 or more players pays 3rd too.' : '') + '</div></div>';
+  }
+
+  // Season awards: the Points Game pot, today's top 3 and where this player stands for the draw.
+  var awardsAsked = false;
+  function cardAwards(name) {
+    if (typeof awardsPlan !== 'function') return '';
+    if (!AWARDS) {
+      if (!awardsAsked && typeof loadAwards === 'function') { awardsAsked = true; loadAwards().then(function () { render(); }, function () {}); }
+      return '';
+    }
+    var a = awardsPlan();
+    if (!a.pg.length) return '';
+    var anyPts = a.pg.some(function (p) { return p.pts > 0; });
+    var labels = ['1st', '2nd', '3rd'];
+    var mine = a.pg.find(function (p) { return p.name === name; });
+    var line;
+    if (!name) line = '';
+    else if (!mine) line = 'You’re not in the Points Game this season.';
+    else if (a.top.some(function (p) { return p.name === name; }) && anyPts) line = 'You’re in the top 3 right now.';
+    else if (!a.held) line = 'Play at least half of the Wednesdays to get into the Random Draw.';
+    else if (a.hat.some(function (p) { return p.name === name; })) line = 'You’ve played ' + mine.weeks + ' of ' + a.held + ' Wednesdays. You’re in the Random Draw.';
+    else line = 'You’ve played ' + mine.weeks + ' of ' + a.held + ' Wednesdays. Play ' + (a.need - mine.weeks) + ' more to get into the Random Draw.';
+    return '<div class="mv-card flat"><div class="mv-head"><span>SEASON AWARDS · POINTS GAME</span></div>' +
+      '<div class="mv-note" style="margin-bottom:8px">' + a.pg.length + ' players × $' + POINTS_GAME_FEE + ' = <b>$' + a.pot + '</b></div>' +
+      '<div class="mv-list">' + [0, 1, 2].map(function (i) {
+        var p = anyPts ? a.top[i] : null;
+        return '<div class="mv-item' + (p && p.name === name ? ' me' : '') + '"><div class="h">' + labels[i] + '</div><div class="n"><b>' + (p ? esc(p.name) : '–') + '</b><span>' + (p ? p.pts + ' pts' : 'after week 1') + '</span></div><div class="hc"><b>$' + a.pay[i] + '</b></div></div>';
+      }).join('') +
+      '<div class="mv-item"><div class="h">🎲</div><div class="n"><b>' + (AWARDS.draw ? esc(AWARDS.draw.name) : 'Random Draw') + '</b><span>' + (AWARDS.draw ? 'drawn' : a.hat.length + ' in the draw so far') + '</span></div><div class="hc"><b>$' + a.pay[3] + '</b></div></div></div>' +
+      (line ? '<div class="mv-note" style="margin-top:8px"><b>' + line + '</b></div>' : '') +
+      '<div class="mv-note">Paid at the end of the season. Amounts change as the standings do.</div></div>';
+  }
+
   function smallHero(title, kicker, right) {
     return '<div class="mv-hero"><div class="mv-shade"></div><div class="mv-heroText row"><div><div class="mv-kicker">' + kicker + '</div><h1>' + title + '</h1></div><div class="mv-right">' + (right || '') + '</div></div></div>';
   }
@@ -259,10 +303,11 @@
     var label = name ? myLabel(name) : null;
     var dateTxt = (APP_DATA.weekDates[(roundState.weekNum || wk()) - 1] || '');
     if (!roundState.active) {
-      return smallHero('Leaderboard', 'WEEK ' + wk(), '') + '<div class="mv-empty">No round is going right now.<br>Scores show here live once the round starts Wednesday at 5:30.</div>' + classicBoard;
+      return smallHero('Leaderboard', 'WEEK ' + wk(), '') + cardPot() + '<div class="mv-empty">No round is going right now.<br>Scores show here live once the round starts Wednesday at 5:30.</div>' + classicBoard;
     }
     var teams = liveTeams();
     var html = smallHero('Leaderboard', '<span class="mv-dot"></span>LIVE · ' + esc(dateTxt), teams.length + ' teams<br>' + esc(roundState.nine === 'back' ? 'Back 9' : 'Front 9'));
+    html += cardPot();
     html += '<div class="mv-lbhead"><div>POS</div><div>TEAM</div><div class="r">SCORE</div><div class="r">THRU</div></div><div class="mv-lb">';
     teams.forEach(function (t) {
       var mine = t.label === label, open = openTeam === t.label;
@@ -282,6 +327,7 @@
 
   function pageWeek(name) {
     var html = smallHero('This Week', 'WEEK ' + wk() + ' · ' + esc(APP_DATA.weekDates[wk() - 1] || ''), playingNames().length + ' playing');
+    html += cardPot();
     var pairs = APP_DATA.pairingHistory[wk()] || APP_DATA.pairingHistory[String(wk())] || [];
     if (teamsMade() && pairs.length) {
       var list = pairs.map(function (p) {
@@ -309,6 +355,7 @@
     var se = season(name || '');
     var html = smallHero('Season', '2027 · MARCH–OCTOBER', '');
     if (name) html += '<div class="mv-card flat"><div class="mv-head"><span>' + esc(first(name).toUpperCase()) + '’S SEASON</span></div><div class="mv-grid3">' + stat(se.rank ? ord(se.rank) : '–', 'in points') + stat(se.pts, 'points') + stat('$' + se.money, 'won') + '</div><div class="mv-note">' + se.weeks + ' week' + (se.weeks === 1 ? '' : 's') + ' played · 10 points for 1st, 6 for 2nd, 4 for 3rd, 1 for playing</div></div>';
+    html += cardAwards(name);
     var shown = se.table.filter(function (p) { return p.pts > 0; });
     html += '<div class="mv-sec">POINTS STANDINGS</div>';
     if (!shown.length) return html + '<div class="mv-empty">No results yet. The season starts Wednesday, March 10.</div>';
