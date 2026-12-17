@@ -330,6 +330,7 @@
       r('Green fee', 'No green fee with a valid Margaritaville membership. Non-members pay $35 each Wednesday they play, at the Margaritaville pro shop. The green fee is set and collected by Margaritaville, not the league, can change at any time, and is separate from the $10 weekly buy-in. <a href="https://www.margaritavilleresorts.com/margaritaville-lake-resort-lake-conroe/become-a-member" target="_blank" rel="noopener" onclick="window.msgCount&&msgCount.click&&msgCount.click(\'mvjoin_rules\')" style="color:#e3c46c;font-weight:700">Become a Margaritaville member ›</a>') +
       r('Payouts', '$10 a player each week, all paid back out. 10 or fewer players: the winning team takes it all. 11 to 16: 1st 70%, 2nd 30%. 17 or more: 1st 60%, 2nd 25%, 3rd 15%. Each team’s share is rounded to the nearest $10; anything left over goes to 1st.') +
       r('Points', '10 points for 1st, 6 for 2nd, 4 for 3rd and 1 for playing.') +
+      r('Season awards', 'Points Game players only. The Points Game pot ($50 a player) pays the top 3 in season points: 1st 50%, 2nd 25%, 3rd 15%. The last 10% goes to a Random Draw at the end of the season, among Points Game players who played at least half of the Wednesdays held, not counting the top 3.') +
       r('Code of conduct', 'Be respectful and keep your music to yourself. Don’t show up drunk; be fair to your partner. Don’t play if you can’t play your best.') +
       '</div><div class="mv-note light">Questions? Ask David, Karey or Clint, or email info@msg-golf.com.</div>';
   }

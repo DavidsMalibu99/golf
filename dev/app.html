@@ -308,6 +308,11 @@ body.yardage-open{overflow:hidden}
       <p style="font-size:11px;color:#666;margin:6px 0 0"><span class="cm-old">Results: Enter Results tab. Who played with whom: Pairing History tab.</span><span class="cm-new">After the round: End Round, then the Results tab. Who played with whom: the Teams tab.</span></p>
     </div>
 
+    <details class="cm-step" id="awards-box" ontoggle="if(this.open)renderAwards()">
+      <summary class="cm-step-h" style="cursor:pointer"><span class="cm-n">🏆</span>Season awards (Points Game)</summary>
+      <div id="awards-body" style="font-size:13px"></div>
+    </details>
+
     <details class="cm-danger">
       <summary>⚠️ Danger zone: clear round, reset database</summary>
       <div class="admin-row" style="margin-top:8px">
@@ -3680,6 +3685,106 @@ async function saveMasterRoster() {
   await db.collection('wns2').doc('players').set({ roster: MASTER_ROSTER }, { merge: true });
 }
 
+// ── SEASON AWARDS (Dec 17, 2026) ───────────────────────────────────────────
+// The Points Game pot ($50 a player) pays 1st, 2nd and 3rd in season points, plus a Random Draw
+// among Points Game players who played at least half of the Wednesdays held, not counting the
+// top 3. Kept in the owner-only player list record (wns2/players), field "awards2027":
+// { pg: { name: true|false }, draw: { name, at, from, by } }. The split is one line below.
+const AWARD_SPLIT = [0.50, 0.25, 0.15, 0.10]; // 1st, 2nd, 3rd, Random Draw (David, Dec 17, 2026)
+const POINTS_GAME_FEE = 50;
+let AWARDS = null;
+const awardsKey = () => 'awards' + SEASON;
+
+async function loadAwards() {
+  const d = (await db.collection('wns2').doc('players').get()).data() || {};
+  if (Array.isArray(d.roster)) MASTER_ROSTER = d.roster;
+  AWARDS = Object.assign({ pg: {}, draw: null }, d[awardsKey()] || {});
+  return AWARDS;
+}
+async function saveAwards() {
+  await db.collection('wns2').doc('players').set({ [awardsKey()]: AWARDS }, { merge: true });
+}
+
+// Pure: who's in the Points Game, the pot, the places and the draw hat.
+function awardsPlan() {
+  const results = APP_DATA.weeklyPayout || [];
+  const played = r => ['1', '2', '3', 'P'].includes(r);
+  const held = Array.from({ length: 34 }, (_, i) => results.some(p => played(p.results[i]))).filter(Boolean).length;
+  const roster = (MASTER_ROSTER || APP_DATA.roster).filter(p => p.active !== false);
+  const inPg = name => {
+    const v = AWARDS.pg[name];
+    if (v === true || v === false) return v;
+    const r = (MASTER_ROSTER || []).find(x => x.name === name);
+    return !!(r && r.pointsGame);
+  };
+  const people = roster.map(p => {
+    const y = APP_DATA.yearly.find(x => x.name === p.name);
+    const w = results.find(x => x.name === p.name);
+    return { name: p.name, pg: inPg(p.name), pts: y ? y.pts : 0, weeks: w ? w.results.filter(played).length : 0 };
+  });
+  const pg = people.filter(p => p.pg).sort((a, b) => b.pts - a.pts || b.weeks - a.weeks || a.name.localeCompare(b.name));
+  const pot = pg.length * POINTS_GAME_FEE;
+  const pay = AWARD_SPLIT.map(f => Math.floor(pot * f));
+  pay[0] = pot - pay.slice(1).reduce((t, v) => t + v, 0); // whole dollars; any leftover dollar goes to 1st
+  const top = pg.slice(0, 3);
+  const tie = pg.length > 3 && top.length === 3 && pg[3].pts === pg[2].pts && pg[2].pts > 0;
+  const need = Math.ceil(held / 2);
+  const hat = held ? pg.slice(3).filter(p => p.weeks * 2 >= held) : [];
+  return { held, need, people, pg, pot, pay, top, tie, hat };
+}
+
+async function renderAwards() {
+  const box = document.getElementById('awards-body');
+  box.innerHTML = '<p style="color:#888">Loading…</p>';
+  try { await loadAwards(); } catch (e) { box.innerHTML = `<p style="color:#b3261e">Couldn't load: ${rosterEsc(e.message)}</p>`; return; }
+  const a = awardsPlan();
+  const pct = f => Math.round(f * 100) + '%';
+  const medals = ['🥇 1st', '🥈 2nd', '🥉 3rd'];
+  const anyPts = a.pg.some(p => p.pts > 0);
+  const d = AWARDS.draw;
+  box.innerHTML = `
+    <p style="margin:0 0 6px">Pot: <b>${a.pg.length}</b> Points Game players × $${POINTS_GAME_FEE} = <b>$${a.pot}</b>.
+      Split ${AWARD_SPLIT.map(pct).join(' / ')} (1st / 2nd / 3rd / Random Draw). Wednesdays held so far: <b>${a.held}</b>.</p>
+    <table style="width:100%;margin:6px 0"><tbody>
+      ${[0, 1, 2].map(i => `<tr><td>${medals[i]}</td><td class="fw">${anyPts && a.top[i] ? rosterEsc(a.top[i].name) + ` <span style="color:#888">(${a.top[i].pts} pts)</span>` : '<span style="color:#888">—</span>'}</td><td class="tr fw">$${a.pay[i]}</td></tr>`).join('')}
+      <tr><td>🎲 Draw</td><td class="fw">${d ? rosterEsc(d.name) + ` <span style="color:#888">(drawn ${new Date(d.at).toLocaleDateString()}, ${d.from} in the hat)</span>` : '<span style="color:#888">not drawn yet</span>'}</td><td class="tr fw">$${a.pay[3]}</td></tr>
+    </tbody></table>
+    ${a.tie ? '<p style="color:#b3261e;margin:4px 0">⚠️ Tie for 3rd on points: decide the tiebreak before paying out.</p>' : ''}
+    <p style="margin:8px 0 4px"><b>In the draw</b> (Points Game, played at least ${a.need} of ${a.held} Wednesdays, not in the top 3): ${a.hat.length ? a.hat.map(p => `${rosterEsc(p.name)} (${p.weeks})`).join(', ') : '<span style="color:#888">nobody yet</span>'}</p>
+    <div class="admin-row" style="margin:6px 0">
+      <button class="btn" onclick="drawAward()" style="background:#7a5c1e" ${a.hat.length ? '' : 'disabled'}>🎲 ${d ? 'Draw again' : 'Draw the winner'}</button>
+      <span id="awards-msg" style="font-size:12px;font-weight:600;color:#1b4332"></span>
+    </div>
+    <details style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">Who's in the Points Game (${a.pg.length})</summary>
+      <p style="font-size:11px;color:#888;margin:4px 0">Ticked from the sign-up when approved. Tick or untick to fix it.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px">
+        ${a.people.slice().sort((x, y) => x.name.localeCompare(y.name)).map(p => `<label style="font-size:12px"><input type="checkbox" ${p.pg ? 'checked' : ''} onchange="setPointsGame(${JSON.stringify(p.name).replace(/"/g, '&quot;')}, this.checked)"> ${rosterEsc(p.name)} <span style="color:#888">${p.weeks}w</span></label>`).join('')}
+      </div>
+    </details>`;
+}
+
+async function setPointsGame(name, on) {
+  AWARDS.pg[name] = !!on;
+  try { await saveAwards(); } catch (e) { alert('Not saved: ' + e.message); }
+  renderAwards();
+}
+
+async function drawAward() {
+  const a = awardsPlan();
+  if (!a.hat.length) return;
+  if (AWARDS.draw && !confirm(`${AWARDS.draw.name} was already drawn. Draw again and replace it?`)) return;
+  if (!AWARDS.draw && !confirm(`Draw the Random Draw winner from ${a.hat.length} players now?`)) return;
+  const msg = document.getElementById('awards-msg');
+  const names = a.hat.map(p => p.name);
+  const pick = names[Math.floor(Math.random() * names.length)];
+  let n = 0; // a short spin so the room can watch
+  await new Promise(res => { const t = setInterval(() => { msg.textContent = '🎲 ' + names[n++ % names.length]; if (n > 24) { clearInterval(t); res(); } }, 90); });
+  AWARDS.draw = { name: pick, at: Date.now(), from: names.length, by: 'Commissioner' };
+  try { await saveAwards(); } catch (e) { alert('Not saved: ' + e.message); return; }
+  msg.textContent = '🎉 ' + pick + '!';
+  setTimeout(renderAwards, 1500);
+}
+
 function rosterEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -4370,6 +4475,6 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 
 <script src="scorecards.js?v=20261210a"></script><!-- printed scorecards + AI scorecard check -->
 <script src="team-chat.js?v=20261212c"></script><!-- Team tab: league messages (Dec 12, 2026) -->
-<script src="member-view.js?v=20261214c"></script><!-- member view: My Wednesday, Live, This Week, Team, Season, Rules -->
+<script src="member-view.js?v=20261217a"></script><!-- member view: My Wednesday, Live, This Week, Team, Season, Rules -->
 </body>
 </html>
