@@ -881,6 +881,19 @@ async function resetFirebase() {
   }
 }
 
+// Silver (or any shorter) tees in the team generator. Two numbers per player:
+//   hcp = his Gold-tee handicap, which decides whether he is an A or a B
+//   bal = halfway between his Gold handicap and the one for the tee he plays, used to even up the teams
+// Everyone on Gold (or a longer tee, or with no index) has one number for both, same as before.
+const SHORT_TEE_SHARE = 0.5; // 0 = count him as if on Gold, 1 = count his full shorter-tee handicap
+function pairPlayer(name) {
+  const h = getHcp(name), p = hcData.players[name], gold = hcData.tees.gold;
+  if (hcHasIndex(name) && gold && hcTeeOf(name, 'wed') !== 'gold') {
+    const g = Math.round(Number(p.index) * Number(gold.slope) / 113 + (Number(gold.rating) - Number(gold.par || 71)));
+    if (h < g) return {name, hcp: g, bal: g - (g - h) * SHORT_TEE_SHARE, tee: hcTeeOf(name, 'wed')};
+  }
+  return {name, hcp: h, bal: h};
+}
 function getHcp(name) {
   const c = hcCourse(name, 'wed'); // index + Wednesday tee, when set
   return c !== null ? c : getHcpPlain(name);
@@ -1328,7 +1341,7 @@ function generateTeams() {
 
   const playing = APP_DATA.roster
     .filter(p => state.playing[p.name])
-    .map(p => ({name:p.name, hcp:getHcp(p.name)}))
+    .map(p => pairPlayer(p.name))
     .sort((a,b) => a.hcp - b.hcp);
 
   if (playing.length < 2) { alert('Mark at least 2 players as playing first.'); return; }
@@ -1345,8 +1358,8 @@ function generateTeams() {
   const activeLocks = lockedPairs.filter(lp => lp.p1 && lp.p2);
   const lockedNames = new Set(activeLocks.flatMap(lp => [lp.p1, lp.p2]));
   const prebuiltTeams = activeLocks.map(lp => ({
-    p1: playing.find(p => p.name === lp.p1) || {name: lp.p1, hcp: getHcp(lp.p1)},
-    p2: playing.find(p => p.name === lp.p2) || {name: lp.p2, hcp: getHcp(lp.p2)},
+    p1: playing.find(p => p.name === lp.p1) || pairPlayer(lp.p1),
+    p2: playing.find(p => p.name === lp.p2) || pairPlayer(lp.p2),
     repeat: checkRepeat(lp.p1, lp.p2, wk),
     locked: !lp.quiet,
     quiet: !!lp.quiet
@@ -1399,7 +1412,7 @@ function generateTeams() {
       <div class="team-row" ${t.locked?'style="border-left:3px solid #2d6a4f"':''}>
         <div class="team-num">${i+1}</div>
         <div class="team-players">${t.p1.name} <span style="color:#aaa">+</span> ${t.p2.name}</div>
-        <div class="team-hcp">Combined HCP: ${t.p1.hcp+t.p2.hcp}</div>
+        <div class="team-hcp">Combined HCP: ${t.p1.bal+t.p2.bal}${[t.p1,t.p2].filter(p=>p.tee).map(p=>`<div style="font-size:10px;font-weight:400">${p.name.split(' ').pop()}: ${hcTeeName(p.tee)} tees, counts as ${p.bal}</div>`).join('')}</div>
         <div class="badge ${t.recent||(t.repeat&&!t.older)?'warn':'ok'}" ${t.older&&!t.locked?'style="background:#e3f2fd;color:#1a6b8a"':''}>${t.locked?'🔒 Locked':t.recent?'⚠ Last week':t.older?'↺ 2–4 wks':t.repeat?'⚠ Repeat':'✓ OK'}</div>
       </div>`).join('');
 
@@ -1447,7 +1460,7 @@ function mkPair(p1, p2, wk) {
   return {p1, p2, recent, older, repeat: recent || older};
 }
 function pairScore(teams) {
-  const sums = teams.map(t => t.p1.hcp + t.p2.hcp);
+  const sums = teams.map(t => t.p1.bal + t.p2.bal);
   const mean = sums.reduce((a, b) => a + b, 0) / sums.length;
   const spread = Math.max(...sums) - Math.min(...sums);
   const older = teams.filter(t => t.older).length;
@@ -1528,7 +1541,7 @@ function autoRotate(pool, wk, reroll) {
     // (e.g. pairing the lowest HCP with a middling HCP instead of the highest).
     // We use spread (max - min combined HCP) as a tiebreaker so we never pick a
     // rotation that's needlessly unbalanced when an equally-repeat-free option exists.
-    const combinedHcps = teams.map(t => t.p1.hcp + t.p2.hcp);
+    const combinedHcps = teams.map(t => t.p1.bal + t.p2.bal);
     const spread = Math.max(...combinedHcps) - Math.min(...combinedHcps);
 
     if (repeats < bestRepeats || (repeats === bestRepeats && spread < bestSpread)) {
