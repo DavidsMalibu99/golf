@@ -1327,6 +1327,16 @@ async function clearRound() {
 }
 
 
+// Players with the same handicap: whose name comes first changes every week (Dec 30, 2026). It used to be
+// roster order every week, which gave the one higher on the list a slightly weaker partner all season.
+// Worked out from the week number and name, so generating again gives the same teams.
+function tieOrder(wk, name) {
+  let h = 2166136261;
+  for (const c of wk + '|' + name) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  h ^= h >>> 16; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16;
+  return h >>> 0;
+}
+
 function generateTeams() {
   const wk = parseInt(document.getElementById('week-num').value)||15;
   const rr = parseInt(document.getElementById('reroll-num').value)||1;
@@ -1342,7 +1352,7 @@ function generateTeams() {
   const playing = APP_DATA.roster
     .filter(p => state.playing[p.name])
     .map(p => pairPlayer(p.name))
-    .sort((a,b) => a.hcp - b.hcp);
+    .sort((a,b) => a.hcp - b.hcp || tieOrder(wk, a.name) - tieOrder(wk, b.name));
 
   if (playing.length < 2) { alert('Mark at least 2 players as playing first.'); return; }
   { const t = ctNow();
