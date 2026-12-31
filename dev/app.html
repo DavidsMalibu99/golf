@@ -1044,9 +1044,11 @@ function paintPaid() {
       + (who.length ? '<div>' + who.join(' · ') + '</div>' : '')
       + (owe.length ? (got.length ? '<div class="owe">Still owe $' + WEEKLY_BUYIN + ': ' + owe.map(rosterEsc).join(', ') + '</div>' : '') : inn.length ? '<div>Everyone has paid.</div>' : '')
       + (out.length ? '<div class="owe">Paid but not playing, so give it back: ' + out.map(n => rosterEsc(n) + ' <button type="button" class="paid-back" data-paid="' + rosterEsc(n) + '" onclick="togglePaid(this.dataset.paid)">Gave it back</button>').join(', ') + '</div>' : '');
+  if (window.WNSFees) WNSFees.paint(); // league entry / Points Game still owed (wns-fees.js)
 }
 let _paidStop = null;
 function watchPaid() {
+  if (window.WNSFees) WNSFees.load();
   if (_paidStop || !isOwnerLogin()) return;
   _paidStop = SD('paid').onSnapshot(d => { paidData = d.exists ? d.data() : {}; paintPaid(); }, e => { console.log('paid list', e); _paidStop = null; });
 }
@@ -2347,6 +2349,9 @@ async function startRound() {
     const owe = unpaidNames();
     if (owe.length && !confirm(`Not marked paid yet ($${WEEKLY_BUYIN} each):\n\n${owe.join('\n')}\n\nTap Cancel to collect first, or OK to start anyway.`)) return;
   }
+  // League entry / Points Game: due in cash by the first Wednesday he plays.
+  const feesOwed = wk === state.weekNum && window.WNSFees && isOwnerLogin() ? WNSFees.owing(playingNames()) : [];
+  if (feesOwed.length && !confirm(`Still owe league fees:\n\n${feesOwed.map(o => `${o.name}: $${o.amt} (${o.what})`).join('\n')}\n\nTap Cancel to collect first, or OK to start anyway.`)) return;
 
   // Build team list from generated pairings this week
   const teamLabels = getGeneratedTeamLabels();
@@ -4419,6 +4424,11 @@ body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.cm-hidden{display:non
 .paid-box[hidden],body:not(.cm) .paid-box{display:none!important}
 body.cm .paid-box{order:2;flex:none;min-width:84px;min-height:46px;border-radius:12px;border:2px solid #e0a37c;background:transparent;color:#f3ead2;font-size:16px;font-weight:800;padding:0 10px;cursor:pointer}
 body.cm .paid-box.on{background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+body.cm #player-grid .player-card.has-fee{flex-wrap:wrap}
+body.cm #player-grid .player-card.has-fee .pinfo{flex:1 1 0;min-width:0}
+.fee-box,body:not(.cm) .fee-box{display:none}
+body.cm .fee-box{display:block;order:9;flex:0 0 100%;min-height:46px;margin-top:4px;border-radius:12px;border:2px solid #e07a5f;background:rgba(224,122,95,.14);color:#ffd9cc;font-size:15px;font-weight:700;line-height:1.3;padding:8px 12px;text-align:left;cursor:pointer}
+body.cm .fee-box.on{border-color:#2f7d4f;background:rgba(47,125,79,.25);color:#d5efdc}
 #paid-line{background:#13241b;border:1px solid #23392d;border-radius:12px;color:#f3ead2;font-size:15px;line-height:1.45;padding:12px 14px;margin:0 0 12px}
 #paid-line b{font-size:18px}#paid-line .owe{color:#f0b48e;margin-top:4px}
 .paid-back{background:transparent;border:1px solid #f0b48e;border-radius:8px;color:#f0b48e;font-size:13px;min-height:34px;padding:0 10px}
@@ -4555,6 +4565,7 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
 })();
 </script>
 
+<script src="wns-fees.js?v=20261231"></script><!-- who still owes his league entry / Points Game (Commissioners only) -->
 <script src="scorecards.js?v=20261210a"></script><!-- printed scorecards + AI scorecard check -->
 <script src="team-chat.js?v=20261212c"></script><!-- Team tab: league messages (Dec 12, 2026) -->
 <script src="member-view.js?v=20261217b"></script><!-- member view: My Wednesday, Live, This Week, Team, Season, Rules -->
