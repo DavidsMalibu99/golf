@@ -838,7 +838,7 @@ async function resetFirebase() {
   if (!confirm('⚠️ This will wipe the season records (2027 check-ins, week number, pairings, holes, live round and results) and start the season over.\n\nThe player list, Index & Tees, handicaps and the 2026 season are not touched.\n\nContinue?')) return;
   try {
     const batch = db.batch();
-    ['state','results','pairings','holes','round'].forEach(docId => {
+    ['state','results','pairings','holes','round','paid'].forEach(docId => {
       batch.delete(SD(docId));
     });
     await batch.commit();
@@ -979,11 +979,57 @@ function renderPlayers() {
       <div class="toggle" title="${wl?'Wait list #'+wl:''}">${on?'✓':(wl?'W'+wl:'+')}</div>
       ${_av(p.name, 52)}<div class="pinfo"><div class="pname">${p.name}</div>
         <div class="pmeta">${hcTeeSelect(p.name, 'wed', `wedPickTee('${safe}', this.value)`, !_adminUnlocked)}<div class="hcp-badge" onclick="editHcp(event,\'${safe}\')" title="Click to edit HCP">HCP ${h}</div></div></div>
+      ${cmList ? `<button type="button" class="paid-box" data-paid="${rosterEsc(p.name)}" role="checkbox" onclick="event.stopPropagation();togglePaid(this.dataset.paid)"${on?'':' hidden'}></button>` : ''}
     </div>`;
   }).join('');
+  paintPaid();
   updateCount();
   renderWaitlistBox();
   if (window.cmFilter) cmFilter();
+}
+
+// ── PAID (David, Dec 31, 2026) ─────────────────────────────────────────────
+// The weekly buy-in is cash at the course. On the Commissioner's Field list every player who's in has a
+// box: tap it when he hands over his $10. Saved at wns2/paid2027 as { w<week>: { <name>: {amt, by, at} } },
+// so two Commissioners can collect at once and see each other's ticks. No cards, no app money.
+// © 2026 Money Shots Golf. All rights reserved.
+const WEEKLY_BUYIN = 10;
+let paidData = {};
+const paidWeek = () => paidData['w' + state.weekNum] || {};
+const paidSave = (name, v) => SD('paid').set({ ['w' + state.weekNum]: { [name]: v } }, { merge: true })
+  .catch(e => { console.log('paid save failed', e); alert('That didn’t save. Check your signal and try again.'); });
+function togglePaid(name) {
+  if (!isOwnerLogin()) return;
+  const was = paidWeek()[name];
+  if (!was) { paidSave(name, { amt: WEEKLY_BUYIN, by: (WNSAuth.name || 'Commissioner').slice(0, 60), at: Date.now() }); return; }
+  if (confirm('Mark ' + name + ' as NOT paid?\n\n' + (was.by || 'Someone') + ' took his $' + was.amt + '.')) paidSave(name, firebase.firestore.FieldValue.delete());
+}
+function unpaidNames() { return playingNames().filter(n => !paidWeek()[n]); }
+function paintPaid() {
+  const paid = paidWeek();
+  document.querySelectorAll('.paid-box').forEach(b => {
+    const p = paid[b.dataset.paid];
+    b.classList.toggle('on', !!p);
+    b.setAttribute('aria-checked', String(!!p));
+    b.setAttribute('aria-label', b.dataset.paid + (p ? ': paid' : ': not paid'));
+    b.textContent = p ? '✓ Paid' : '☐ $' + WEEKLY_BUYIN;
+  });
+  const box = document.getElementById('paid-line');
+  if (!box) return;
+  const inn = playingNames(), got = inn.filter(n => paid[n]), owe = unpaidNames(), out = Object.keys(paid).filter(n => !state.playing[n]);
+  const by = {};
+  Object.values(paid).forEach(p => { by[p.by || 'Commissioner'] = (by[p.by || 'Commissioner'] || 0) + (Number(p.amt) || 0); });
+  const who = Object.entries(by).map(([n, a]) => rosterEsc(n) + ' has $' + a);
+  box.innerHTML = !inn.length && !out.length ? '<b>💵 Paid:</b> nobody is in for Week ' + state.weekNum + ' yet.'
+    : '<b>💵 ' + got.length + ' of ' + inn.length + ' paid · $' + Object.values(by).reduce((a, b) => a + b, 0) + ' cash</b>'
+      + (who.length ? '<div>' + who.join(' · ') + '</div>' : '')
+      + (owe.length ? (got.length ? '<div class="owe">Still owe $' + WEEKLY_BUYIN + ': ' + owe.map(rosterEsc).join(', ') + '</div>' : '') : inn.length ? '<div>Everyone has paid.</div>' : '')
+      + (out.length ? '<div class="owe">Paid but not playing, so give it back: ' + out.map(n => rosterEsc(n) + ' <button type="button" class="paid-back" data-paid="' + rosterEsc(n) + '" onclick="togglePaid(this.dataset.paid)">Gave it back</button>').join(', ') + '</div>' : '');
+}
+let _paidStop = null;
+function watchPaid() {
+  if (_paidStop || !isOwnerLogin()) return;
+  _paidStop = SD('paid').onSnapshot(d => { paidData = d.exists ? d.data() : {}; paintPaid(); }, e => { console.log('paid list', e); _paidStop = null; });
 }
 
 // ── SIGN-UP CUTOFF & WAIT LIST ─────────────────────────────────────────────
@@ -2276,6 +2322,12 @@ async function startRound() {
   const wk = parseInt(document.getElementById('week-num').value) || state.weekNum;
   const nine = (document.getElementById('nine-select') || {}).value === 'back' ? 'back' : 'front';
   if (!confirm(`Start the Live Scorecard for Week ${wk} on the ${nine === 'back' ? 'BACK nine (holes 10-18)' : 'FRONT nine (holes 1-9)'}? All previous scores for this week will be cleared.`)) return;
+
+  // The weekly $10 (Dec 31, 2026): says who hasn't paid. Only once somebody has been ticked; never blocks.
+  if (wk === state.weekNum && Object.keys(paidWeek()).length) {
+    const owe = unpaidNames();
+    if (owe.length && !confirm(`Not marked paid yet ($${WEEKLY_BUYIN} each):\n\n${owe.join('\n')}\n\nTap Cancel to collect first, or OK to start anyway.`)) return;
+  }
 
   // Build team list from generated pairings this week
   const teamLabels = getGeneratedTeamLabels();
@@ -4321,6 +4373,12 @@ body:is(.cm,.cmlook):not(.mv-on) #player-grid .pmeta{justify-content:flex-start}
 body:is(.cm,.cmlook):not(.mv-on) #player-grid .pname{font-size:14px;font-weight:600;color:#f4efe2}
 body:is(.cm,.cmlook):not(.mv-on) .hcp-badge{background:#23392d;color:#e3c46c}
 body:is(.cm,.cmlook):not(.mv-on) #player-grid .player-card.cm-hidden{display:none}
+.paid-box[hidden],body:not(.cm) .paid-box{display:none!important}
+body.cm .paid-box{order:2;flex:none;min-width:84px;min-height:46px;border-radius:12px;border:2px solid #e0a37c;background:transparent;color:#f3ead2;font-size:16px;font-weight:800;padding:0 10px;cursor:pointer}
+body.cm .paid-box.on{background:#2f7d4f;border-color:#2f7d4f;color:#fff}
+#paid-line{background:#13241b;border:1px solid #23392d;border-radius:12px;color:#f3ead2;font-size:15px;line-height:1.45;padding:12px 14px;margin:0 0 12px}
+#paid-line b{font-size:18px}#paid-line .owe{color:#f0b48e;margin-top:4px}
+.paid-back{background:transparent;border:1px solid #f0b48e;border-radius:8px;color:#f0b48e;font-size:13px;min-height:34px;padding:0 10px}
 body:is(.cm,.cmlook):not(.mv-on) #cm-filter-note{font-size:13px;color:#b9b29d;margin:6px 2px}
 .cm-new{display:none}
 body:is(.cm,.cmlook):not(.mv-on) .cm-new{display:inline}
@@ -4402,10 +4460,10 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
     var h3 = document.querySelector('#admin-section h3'); if (h3) h3.textContent = 'Commissioner';
     var grid = $('player-grid');
     var box = document.createElement('div'); box.className = 'cm-only';
-    box.innerHTML = '<input id="cm-search" type="search" placeholder="Find a player" aria-label="Find a player" autocomplete="off"><div id="cm-filter-note"></div>';
+    box.innerHTML = '<input id="cm-search" type="search" placeholder="Find a player" aria-label="Find a player" autocomplete="off"><div id="cm-filter-note"></div><div id="paid-line" aria-live="polite"></div>';
     grid.parentNode.insertBefore(box, grid);
     $('cm-search').addEventListener('input', cmFilter);
-    $('rsvp-label').textContent = 'Tap a name to add him to this week or drop him. Who\'s playing is listed first.';
+    $('rsvp-label').textContent = 'Tap a name to add him to this week or drop him. Who\'s playing is listed first. Tap ☐ $10 when he pays.';
     // the five tabs
     var nav = document.querySelector('nav');
     Array.prototype.forEach.call(nav.querySelectorAll('button'), function (b) { b.classList.add('cm-hide'); });
@@ -4414,6 +4472,7 @@ body.cmlook:not(.cm) #mv-back{background:#c9a84c;color:#0f1d16}
       b.setAttribute('onclick', "showPage('" + t[0] + "',this)");
       nav.appendChild(b);
     });
+    watchPaid();
     if (!state.adminVisible) toggleAdmin();
     var cur = document.querySelector('.page.active');
     showPage(cur && cur.id !== 'page-history' ? cur.id.replace('page-', '') : 'teams');
